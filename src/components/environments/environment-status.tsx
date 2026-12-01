@@ -1,3 +1,4 @@
+import { DeviceInstallTargets } from "@/components/extensions/device-install-targets";
 import { EnvironmentOsIcon } from "@/components/shared/environment-os-icon";
 import { Check, Clock, Monitor, TriangleAlert, Unplug } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
     group.instances.some((i) => i.sync_skill_id === s.id),
   );
   const envs = data?.registry.environments ?? [];
+  if (group.kind === "mcp" || group.kind === "plugin") return <DeviceInstallTargets group={group} />;
   if (!skill)
     return (
       <span
@@ -37,7 +39,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
             : states.every((s) => s === "off")
               ? "off"
               : "synced";
-        const label = `${e?.machine} / ${e?.name} · ${state === "off" ? "Sync off by choice" : state === "error" ? members.find((m) => m.error)?.error : state === "attention" ? "Needs attention or update queued" : "Synced"}`;
+        const label = `${e?.machine} / ${e?.name} · ${state === "off" ? "Sync off by choice" : state === "error" ? members.find((m) => m.error)?.error : state === "attention" ? decision?.status === "change" ? "Update queued" : decision?.status === "identity_decision" ? "Skill identity needs confirmation" : decision?.status === "removal_decision" ? "Removal needs confirmation" : "Sync conflict" : "Synced"}`;
         return (
           <span
             key={id}
@@ -50,7 +52,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
                 : state === "error"
                   ? "text-destructive"
                   : state === "attention"
-                    ? "text-warning"
+                    ? decision?.status === "change" ? "text-muted-foreground" : "text-warning"
                     : "text-[var(--trust-safe)]"
             }
           >
@@ -124,7 +126,7 @@ export function SyncStatus({ group }: { group: GroupedExtension }) {
       )}{" "}
       {d.status === "change"
         ? "Update queued"
-        : "Conflict · user attention needed"}
+        : d.status === "identity_decision" ? "Skill identity needs confirmation" : d.status === "removal_decision" ? "Removal needs confirmation" : "Conflict · user attention needed"}
     </Link>
   );
 }

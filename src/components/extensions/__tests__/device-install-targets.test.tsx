@@ -1,0 +1,41 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { DeviceInstallTargets } from "../device-install-targets";
+import { useEnvironmentStore } from "@/stores/environment-store";
+import { useDeviceInstallStore } from "@/stores/device-install-store";
+import { transport } from "@/lib/transport";
+import type { GroupedExtension } from "@/lib/types";
+import type { EnvironmentOverview } from "@/lib/environments";
+vi.mock("@/lib/transport", () => ({ transport: vi.fn() }));
+const group = {name:"example",kind:"mcp",instances:[{id:"source",environment_id:"local"}]} as GroupedExtension;
+const command = vi.fn();
+beforeEach(() => {
+  vi.resetAllMocks();command.mockResolvedValue(undefined);
+  useDeviceInstallStore.setState({deployments:[],loaded:true,loading:false,error:null,refresh:vi.fn(),command});
+  useEnvironmentStore.setState({data:{registry:{environments:[{id:"local",machine:"Desktop",name:"Windows",os:"windows"},{id:"remote",machine:"Laptop",name:"macOS",os:"macos",connection:{type:"peer"}}],catalog:[{environment:"remote",name:"codex",enabled:true,detected:true,home_enabled:true}]}} as EnvironmentOverview});
+  vi.mocked(transport).mockResolvedValue({supported:true,warnings:[],requires_command_override:false});
+});
+it("prompts from an absent environment icon and defaults to synchronized installation", async () => {
+  render(<DeviceInstallTargets group={group} />);
+  const target = screen.getByRole("button",{name:/Laptop.*Not installed/});
+  fireEvent.click(target);
+  expect(screen.getByRole("checkbox",{name:"Keep synchronized"})).toBeChecked();
+  await waitFor(() => expect(screen.getByRole("button",{name:"Install on target"})).toBeEnabled());
+  expect(command).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"Install on target"}));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(expect.objectContaining({action:"install",extension_id:"source",environment:"remote",agent:"codex",keep_synced:true})));
+});
+it("blocks unsupported installs and displays the backend reason", async () => {
+  vi.mocked(transport).mockResolvedValue({supported:false,reason:"This plugin has no portable installer",warnings:[],requires_command_override:false});
+  render(<DeviceInstallTargets group={{...group,kind:"plugin"}} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
+  expect(await screen.findByText("This plugin has no portable installer")).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Install on target"})).toBeDisabled();
+});
+it("allows opting out after install without removing the copy", async () => {
+  useDeviceInstallStore.setState({deployments:[{id:"copy",extension_id:"source",environment:"remote",agent:"codex",keep_synced:true,accepted:"fingerprint",status:"installed",error:null}]});
+  render(<DeviceInstallTargets group={group} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Installed/}));
+  fireEvent.click(screen.getByRole("checkbox",{name:"Keep synchronized"}));
+  await waitFor(() => expect(command).toHaveBeenCalledWith({action:"set_sync",id:"copy",keep_synced:false}));
+});

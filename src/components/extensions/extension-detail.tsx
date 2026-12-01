@@ -1,3 +1,5 @@
+import { SyncStatus } from "@/components/environments/environment-status";
+import { DeviceInstallTargets } from "./device-install-targets";
 import { ManagedSkillFiles } from "./managed-skill-files";
 import { selectSkillFiles } from "@/lib/managed-skill-files";
 import { useManagedFileStore } from "@/stores/managed-file-store";
@@ -401,7 +403,8 @@ export function ExtensionDetail() {
               {group.description ? ". " : ""}
             </>
           )}
-          {group.description}
+          {group.kind === "skill" && <div className="my-3 flex items-center gap-2 text-xs"><span className="text-muted-foreground">Whole skill folder</span><SyncStatus group={group} /></div>}
+        {group.description}
         </p>
 
         {/* Codex hook trust reminder.
@@ -681,6 +684,7 @@ export function ExtensionDetail() {
           </div>
         </div>
 
+        {(group.kind === "mcp" || group.kind === "plugin") && <DeviceInstallTargets group={group} detailed />}
         {INSTALLABLE_KINDS.has(group.kind) &&
           (() => {
             const detectedAgents = sortAgents(
