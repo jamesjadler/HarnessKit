@@ -15,7 +15,7 @@ fn clean(path: &str) -> bool {
 }
 // Check every ancestor, including those above an approved root. Missing leaves
 // are allowed for stale-checked creation, but symlinks never widen authorization.
-fn safe(path: &Path) -> Result<(), HkError> {
+pub(super) fn safe(path: &Path) -> Result<(), HkError> {
     if !clean(&path.to_string_lossy()) {
         return Err(invalid("Invalid absolute path"));
     }
@@ -112,6 +112,11 @@ pub(super) fn execute(
             .find(|p| !p.disabled && !p.paused && same(&p.root, root))
     };
     let action = string(req, "action")?;
+    if action == "extension_install" {
+        if !matches!(e.connection, Connection::Local) { return Err(invalid("Install onto this environment from its native HarnessKit instance")); }
+        if !catalog.iter().any(|c| Some(c.name.as_str()) == req["agent"].as_str() && c.project.is_none()) { return Err(invalid("Destination agent is not enabled for sharing")); }
+        return environments::extension_installs::receive(adapters, req);
+    }
     match action {
         "probe" => {}
         "expand_path" => {}

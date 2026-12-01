@@ -123,3 +123,10 @@ pub async fn managed_file_command(
 pub async fn peer_command(State(state): State<WebState>, Json(body): Json<super::ReqBody<hk_core::environments::peer::Command>>) -> Result<Json<serde_json::Value>, ApiError> {
     blocking(move || hk_core::environments::peer::command(&state.home, body.req)).await
 }
+
+pub async fn extension_device_install(State(state): State<WebState>, Json(body): Json<super::ReqBody<hk_core::environments::extension_installs::Request>>) -> Result<Json<serde_json::Value>, ApiError> {
+    blocking(move || {
+        let store = hk_core::store::Store::open(&state.home.join(".harnesskit/metadata.db"))?;
+        hk_core::environments::extension_installs::execute(&state.home, &state.adapters, &store, body.req)
+    }).await
+}

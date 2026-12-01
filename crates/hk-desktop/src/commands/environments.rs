@@ -119,3 +119,13 @@ pub async fn peer_command(req: hk_core::environments::peer::Command) -> Result<s
     tauri::async_runtime::spawn_blocking(move || hk_core::environments::peer::command(&hk_core::home_dir(), req))
         .await.map_err(|e| HkError::Internal(e.to_string()))?
 }
+
+#[tauri::command]
+pub async fn extension_device_install(state: State<'_, AppState>, req: hk_core::environments::extension_installs::Request) -> Result<serde_json::Value, HkError> {
+    let adapters = state.adapters.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = hk_core::home_dir();
+        let store = hk_core::store::Store::open(&home.join(".harnesskit/metadata.db"))?;
+        hk_core::environments::extension_installs::execute(&home, &adapters, &store, req)
+    }).await.map_err(|e| HkError::Internal(e.to_string()))?
+}

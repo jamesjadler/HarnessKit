@@ -83,6 +83,10 @@ pub fn build_router(state: WebState) -> Router {
             post(handlers::environments::environment_extension),
         )
         .route(
+            "/api/extension_device_install",
+            post(handlers::environments::extension_device_install),
+        )
+        .route(
             "/api/managed_file_command",
             post(handlers::environments::managed_file_command),
         )

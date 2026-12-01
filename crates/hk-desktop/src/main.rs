@@ -77,6 +77,7 @@ fn main() {
             commands::environment_extension,
             commands::environment_command,
             commands::managed_file_command,
+            commands::extension_device_install,
             commands::read_comparison_file,
             commands::save_comparison_file,
             commands::list_extensions,

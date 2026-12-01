@@ -189,7 +189,7 @@ fn tail_ip(address: &str) -> Result<Ipv4Addr, HkError> {
 fn tailscale() -> Result<Value, HkError> {
     let v = super::tailscale::status()?;
     if v["BackendState"] != "Running" {
-        return Err(network("Connect Tailscale before pairing devices."));
+        return Err(network("Make sure to start Tailscale and connect it to your network."));
     }
     Ok(v)
 }
@@ -848,3 +848,5 @@ pub fn command(home: &Path, req: Command) -> Result<Value, HkError> {
 fn parse_json<T: serde::de::DeserializeOwned>(bytes: &[u8], source: &str) -> Result<T, HkError> {
     serde_json::from_slice(bytes).map_err(|e| network(&format!("{source} could not be read as JSON (line {}, column {}). Retry; if this persists, report this message. No settings were reset.", e.line(), e.column())))
 }
+
+pub(super) fn safe_install_path(path: &Path) -> Result<(), HkError> { files::safe(path) }

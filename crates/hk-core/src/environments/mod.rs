@@ -226,3 +226,5 @@ pub mod managed_files;
 pub mod peer;
 
 mod tailscale;
+
+pub mod extension_installs;
