@@ -21,6 +21,7 @@ import {
   environmentHealth,
   type LocalPaths,
 } from "./environment-paths";
+import { DeviceConnections } from "./device-connections";
 import { SyncControl } from "./path-entry";
 
 const fieldDescriptions: Record<string, string> = {
@@ -150,6 +151,7 @@ export function EnvironmentManager({
           Load environments
         </button>
       )}
+      <DeviceConnections />
       {machines.map((machine) => (
         <details key={machine} className="quiet-machine">
           <summary>

@@ -99,6 +99,7 @@ pub fn build_router(state: WebState) -> Router {
             "/api/discover_environments",
             post(handlers::environments::discover_environments),
         )
+        .route("/api/peer_command", post(handlers::environments::peer_command))
         // Health
         .route("/api/health", get(health))
         // Node identity (web mode multi-node distinction)

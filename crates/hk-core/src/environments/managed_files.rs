@@ -81,15 +81,15 @@ fn revision(content: String, number: usize, reason: &str) -> Revision {
     }
 }
 #[derive(Clone, Serialize, Deserialize)]
-struct Source {
+pub(super) struct Source {
     #[serde(default)]
     group: String,
     root: String,
     pattern: String,
     category: String,
 }
-#[derive(Clone, Deserialize)]
-struct Observed {
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct Observed {
     #[serde(default)]
     group: String,
     path: String,
@@ -100,7 +100,7 @@ struct Observed {
     fingerprint: Option<String>,
     error: Option<String>,
 }
-fn sources(c: &super::catalog::CatalogEntry, adapters: &[Box<dyn AgentAdapter>]) -> Vec<Source> {
+pub(super) fn sources(c: &super::catalog::CatalogEntry, adapters: &[Box<dyn AgentAdapter>]) -> Vec<Source> {
     let mut out = vec![];
     let mut push = |root: &str, pattern: String, category: &str| {
         out.push(Source {
@@ -200,7 +200,7 @@ fn sources(c: &super::catalog::CatalogEntry, adapters: &[Box<dyn AgentAdapter>])
     }
     out
 }
-fn local_observe(sources: &[Source]) -> Vec<Observed> {
+pub(super) fn local_observe(sources: &[Source]) -> Vec<Observed> {
     let mut found = BTreeMap::new();
     for s in sources {
         let pattern = Path::new(&s.root)

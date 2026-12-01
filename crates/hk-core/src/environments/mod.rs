@@ -222,3 +222,5 @@ pub mod discovery;
 pub mod nested;
 
 pub mod managed_files;
+
+pub mod peer;

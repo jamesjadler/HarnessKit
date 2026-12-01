@@ -11,6 +11,7 @@ use std::{
 pub enum Connection {
     #[default]
     Local,
+    Peer { device: String, environment: String },
     Ssh {
         host: String,
         user: String,
@@ -95,7 +96,7 @@ fn docker_args(context: Option<&str>, container: &str) -> Result<Vec<String>, Hk
         .map(|c| vec!["--context".into(), c.into()])
         .unwrap_or_default())
 }
-fn bounded_output(
+pub(super) fn bounded_output(
     cmd: &mut std::process::Command,
     timeout: Duration,
 ) -> Result<std::process::Output, HkError> {
@@ -115,7 +116,7 @@ fn bounded_output(
         if start.elapsed() >= timeout {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(HkError::Network("Docker metadata command timed out".into()));
+            return Err(HkError::Network("Connection metadata command timed out".into()));
         }
         std::thread::sleep(Duration::from_millis(20));
     };
@@ -230,6 +231,9 @@ fn docker_candidates(input: &str, context: Option<&str>) -> Vec<Candidate> {
 pub fn run(connection: &Connection, mut request: Value) -> Result<Value, HkError> {
     let script = include_str!("remote.py");
     let mut cmd = match connection {
+        Connection::Peer { device, environment } => {
+            return super::peer::run(&crate::home_dir(), device, environment, request);
+        }
         Connection::Local => {
             return Err(HkError::Validation(
                 "Local transport uses native filesystem operations".into(),

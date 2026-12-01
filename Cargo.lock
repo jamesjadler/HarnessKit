@@ -2021,6 +2021,7 @@ name = "hk-core"
 version = "1.17.1"
 dependencies = [
  "anyhow",
+ "axum",
  "base64 0.22.1",
  "chrono",
  "dirs",

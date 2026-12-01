@@ -970,6 +970,7 @@ pub fn execute(
 
 /// Keeps the coordinator alive independently of the UI. The owning process must stay running.
 pub fn start(home: std::path::PathBuf, adapters: std::sync::Arc<Vec<Box<dyn AgentAdapter>>>) {
+    super::peer::start(home.clone(), adapters.clone());
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(std::time::Duration::from_secs(30));

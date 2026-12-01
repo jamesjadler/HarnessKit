@@ -25,7 +25,8 @@ jsonc-parser = { version = "0.32", features = ["serde", "serde_json", "cst"] }
 lru = "0.12"
 parking_lot = "0.12"
 reqwest = { version = "0.12", features = ["json", "blocking"] }
-tokio = { version = "1", features = ["rt"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync"] }
+axum = { version = "0.8", features = ["json"] }
 notify = "7"
 tempfile = "3"
 semver = "1"

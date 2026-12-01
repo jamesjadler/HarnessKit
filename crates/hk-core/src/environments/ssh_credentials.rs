@@ -313,3 +313,13 @@ mod tests {
         assert!(blob_path("../../secret").is_err());
     }
 }
+
+// Peer tokens reuse the same native vault/WSL DPAPI implementation. The registry
+// stores only the random reference; the token never enters ordinary settings.
+pub(super) fn store_peer_token(id: &str, token: &str) -> Result<(), HkError> {
+    store(id, &Secret { host: "HarnessKit peer".into(), user: String::new(), port: 0,
+        host_key: String::new(), password: token.into() })
+}
+pub(super) fn load_peer_token(id: &str) -> Result<String, HkError> {
+    Ok(load(id)?.password)
+}

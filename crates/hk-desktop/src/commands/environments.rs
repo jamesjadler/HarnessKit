@@ -113,3 +113,9 @@ pub async fn test_ssh_connection(req: hk_core::environments::service::Request) -
     tauri::async_runtime::spawn_blocking(move || hk_core::environments::ssh_credentials::test_connection(req))
         .await.map_err(|e| HkError::Internal(e.to_string()))?
 }
+
+#[tauri::command]
+pub async fn peer_command(req: hk_core::environments::peer::Command) -> Result<serde_json::Value, HkError> {
+    tauri::async_runtime::spawn_blocking(move || hk_core::environments::peer::command(&hk_core::home_dir(), req))
+        .await.map_err(|e| HkError::Internal(e.to_string()))?
+}

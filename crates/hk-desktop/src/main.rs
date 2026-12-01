@@ -37,6 +37,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::discover_environments,
+            commands::peer_command,
             commands::test_ssh_connection,
             commands::environment_extension,
             commands::environment_command,

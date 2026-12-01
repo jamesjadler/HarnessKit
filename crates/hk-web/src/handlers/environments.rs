@@ -119,3 +119,7 @@ pub async fn managed_file_command(
     })
     .await
 }
+
+pub async fn peer_command(State(state): State<WebState>, Json(body): Json<super::ReqBody<hk_core::environments::peer::Command>>) -> Result<Json<serde_json::Value>, ApiError> {
+    blocking(move || hk_core::environments::peer::command(&state.home, body.req)).await
+}

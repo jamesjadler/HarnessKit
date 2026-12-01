@@ -58,7 +58,8 @@ pub fn for_connection(path: &str, connection: &super::transport::Connection) -> 
         super::transport::Connection::Wsl { .. } => spelling(path, Runtime::Wsl),
         super::transport::Connection::SshPassword { .. }
         | super::transport::Connection::Ssh { .. }
-        | super::transport::Connection::Docker { .. } => path.into(),
+        | super::transport::Connection::Docker { .. }
+        | super::transport::Connection::Peer { .. } => path.into(),
     }
 }
 #[cfg(test)]

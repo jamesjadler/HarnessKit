@@ -4,6 +4,7 @@ import type { ManagedEnvironment } from "@/lib/environments";
 import { useEnvironmentStore } from "@/stores/environment-store";
 
 export type ConnectionKind =
+  | "peer"
   | "tailscale"
   | "ssh"
   | "windows"
@@ -11,6 +12,7 @@ export type ConnectionKind =
   | "local"
   | "docker";
 export function environmentKind(env: ManagedEnvironment): ConnectionKind {
+  if (env.connection?.type === "peer") return "peer";
   if (env.connection?.type === "docker") return "docker";
   if (env.id === "windows-host") return "windows";
   if (env.connection?.type === "wsl") return "wsl";
@@ -66,6 +68,15 @@ const guides: Record<
   ConnectionKind,
   { title: string; intro: string; steps: [string, string][] }
 > = {
+  peer: {
+    title: "HarnessKit device connection",
+    intro: "Paired HarnessKit apps connect directly over Tailscale. Keep both apps running; no SSH login is needed.",
+    steps: [
+      ["Connect both devices", "Keep Tailscale and HarnessKit running on both devices. Allow TCP 47831 in tailnet access rules and the device firewall."],
+      ["Check the pairing", "Use Connect HarnessKit devices in Environment settings. If trust was removed, generate a fresh code on one device and enter it on the other."],
+      ["Check shared paths", "Confirm the environment is included on both devices. Configure agent and project locations on the device that owns the files."],
+    ],
+  },
   tailscale: {
     title: "SSH over Tailscale",
     intro:

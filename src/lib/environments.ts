@@ -44,7 +44,9 @@ export interface EnvironmentProvider {
 }
 export interface ManagedEnvironment {
   connection?: {
-    type: "local" | "ssh" | "ssh_password" | "wsl" | "docker";
+    type: "local" | "ssh" | "ssh_password" | "wsl" | "docker" | "peer";
+    device?: string;
+    environment?: string;
     container?: string;
     context?: string | null;
     host?: string;
