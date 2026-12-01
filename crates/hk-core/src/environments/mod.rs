@@ -224,3 +224,5 @@ pub mod nested;
 pub mod managed_files;
 
 pub mod peer;
+
+mod tailscale;

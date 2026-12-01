@@ -408,18 +408,7 @@ pub fn discover() -> Vec<Candidate> {
             }
         }
     }
-    let tailscale =
-        if std::path::Path::new("/mnt/c/Program Files/Tailscale/tailscale.exe").is_file() {
-            "/mnt/c/Program Files/Tailscale/tailscale.exe"
-        } else {
-            "tailscale"
-        };
-    if let Ok(out) = crate::command(tailscale)
-        .args(["status", "--json"])
-        .output()
-    {
-        if out.status.success() {
-            if let Ok(v) = serde_json::from_slice::<Value>(&out.stdout) {
+    if let Ok(v) = super::tailscale::status() {
                 if let Some(peers) = v["Peer"].as_object() {
                     for peer in peers.values() {
                         if let Some(host) = peer["DNSName"]
@@ -443,8 +432,6 @@ pub fn discover() -> Vec<Candidate> {
                         }
                     }
                 }
-            }
-        }
     }
     found
 }

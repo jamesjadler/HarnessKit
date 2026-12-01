@@ -187,30 +187,7 @@ fn tail_ip(address: &str) -> Result<Ipv4Addr, HkError> {
     Ok(ip)
 }
 fn tailscale() -> Result<Value, HkError> {
-    let program = [
-        "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
-        "C:\\Program Files\\Tailscale\\tailscale.exe",
-        "/mnt/c/Program Files/Tailscale/tailscale.exe",
-    ]
-    .into_iter()
-    .find(|p| Path::new(p).is_file())
-    .unwrap_or("tailscale");
-    let mut cmd = crate::command(program);
-    // The macOS app executable otherwise inherits GUI mode from a desktop parent
-    // and can exit successfully with a non-JSON GUI startup message.
-    #[cfg(target_os = "macos")]
-    cmd.env("TAILSCALE_BE_CLI", "true");
-    let out = super::transport::bounded_output(
-        cmd.args(["status", "--json"]),
-        Duration::from_secs(5),
-    )
-    .map_err(|_| network("Install and connect Tailscale on this device to use device codes."))?;
-    if !out.status.success() {
-        return Err(network(
-            "Tailscale is not connected. Open Tailscale and sign in.",
-        ));
-    }
-    let v: Value = parse_json(&out.stdout, "Tailscale status output")?;
+    let v = super::tailscale::status()?;
     if v["BackendState"] != "Running" {
         return Err(network("Connect Tailscale before pairing devices."));
     }
