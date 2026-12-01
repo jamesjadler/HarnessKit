@@ -12,6 +12,6 @@ Execution: direct implementation, no additional agents or iterative review. One 
 - [x] Integrate peer transport, scoped native filesystem operations and automatic registry reconciliation preserving environment exclusions.
 - [x] Add device connection panel with automatic discovery, code generation/entry, clear progress/errors, paired-device removal and environment exclusion controls.
 - [x] Validate pairing and path authorization, exclusions/reconnect and UI flow with focused tests and production build; commit and push.
-- [ ] Rebuild Windows/macOS portable snapshots, update Desktop launch targets and report revision/build results.
+- [x] Rebuild Windows/macOS portable snapshots, update Desktop launch targets and report revision/build results.
 
 Scanning progress UX remains a separate backlog task.
