@@ -25,19 +25,23 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
   const installed = deployments.filter(d => group.instances.some(i => i.id === d.extension_id));
   const deployment = installed.find(d => d.environment === target);
   const agents = [...new Set((data?.registry.catalog ?? []).filter(c => c.environment === target && c.enabled && c.home_enabled !== false && c.detected).map(c => c.name))];
-  const chosenAgent = agents.includes(agent) ? agent : agents[0] ?? "";
+  const currentAgents = [...new Set(group.instances.flatMap(i => i.agents ?? group.agents ?? []))];
+  const defaultAgent = currentAgents.length > 1 ? "all" : currentAgents.find(a => agents.includes(a)) ?? agents[0] ?? "";
+  const chosenAgent = agent === "all" || agents.includes(agent) ? agent : defaultAgent;
+  const selectedAgents = chosenAgent === "all" ? agents : chosenAgent ? [chosenAgent] : [];
+  const selectionKey = selectedAgents.join(",");
   useEffect(() => { if (source) void refresh(); }, [data, source?.id, refresh]);
   useEffect(() => {
     setPreview(null); setError("");
     if (!target || !source || !chosenAgent || deployment) return;
     let active = true;
     setChecking(true);
-    transport<InstallPreview>("extension_device_install", {req:{action:"preview",extension_id:source.id,environment:target,agent:chosenAgent,command_override:override || undefined}})
-      .then(value => { if (active) setPreview(value); })
+    Promise.all(selectedAgents.map(a => transport<InstallPreview>("extension_device_install", {req:{action:"preview",extension_id:source.id,environment:target,agent:a,command_override:override || undefined}})))
+      .then(values => { if (active) setPreview({...values[0], supported: values.every(v => v.supported), reason: values.filter(v => v.reason).map(v => v.reason).join("; "), warnings: [...new Set(values.flatMap(v => v.warnings))], requires_command_override: values.some(v => v.requires_command_override)}); })
       .catch(e => { if (active) setError(parseError(e).message); })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [target, source?.id, chosenAgent, override, deployment?.id]);
+  }, [target, source?.id, selectionKey, override, deployment?.id]);
   const open = (id: string) => {setTarget(id);setAgent("");setKeepSynced(true);setOverride("");setError("");void refresh();};
   return <span className={detailed ? "block space-y-2" : "inline-flex gap-2"} onClick={e => e.stopPropagation()}>
     {detailed && <span className="block text-xs font-semibold uppercase text-muted-foreground">Install on device</span>}
@@ -71,6 +75,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
         </> : <>
           <label className="block text-sm">Target agent<select aria-label="Target agent" className="mt-1 block w-full rounded border border-border bg-background p-2" value={chosenAgent} disabled={busy} onChange={e => setAgent(e.target.value)}>
             {!agents.length && <option value="">No available agents detected</option>}
+            {agents.length > 0 && <option value="all">All</option>}
             {agents.map(a => <option key={a} value={a}>{a}</option>)}
           </select></label>
           <p className="text-xs text-muted-foreground">Installs into the target agent’s global configuration.</p>
@@ -83,7 +88,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
           <button type="button" disabled={busy || checking || !preview?.supported || !chosenAgent || (preview.requires_command_override && !override.trim())} className="rounded bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-40" onClick={async () => {
             if (!source) return;
             setBusy(true);setError("");
-            try {await command({action:"install",extension_id:source.id,environment:target,agent:chosenAgent,keep_synced:keepSynced,command_override:override || undefined});}
+            try {for (const a of selectedAgents) await command({action:"install",extension_id:source.id,environment:target,agent:a,keep_synced:keepSynced,command_override:override || undefined});}
             catch (e) {setError(parseError(e).message);} finally {setBusy(false);}
           }}>{busy ? "Installing…" : "Install on target"}</button>
         </>}

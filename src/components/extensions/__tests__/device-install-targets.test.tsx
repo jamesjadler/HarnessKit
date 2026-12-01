@@ -39,3 +39,22 @@ it("allows opting out after install without removing the copy", async () => {
   fireEvent.click(screen.getByRole("checkbox",{name:"Keep synchronized"}));
   await waitFor(() => expect(command).toHaveBeenCalledWith({action:"set_sync",id:"copy",keep_synced:false}));
 });
+it("defaults to the installed agent instead of catalog order", async () => {
+  const data = useEnvironmentStore.getState().data!;
+  data.registry.catalog.unshift({...data.registry.catalog[0], name:"claude"});
+  render(<DeviceInstallTargets group={{...group,agents:["codex"]}} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
+  expect(screen.getByRole("combobox",{name:"Target agent"})).toHaveValue("codex");
+});
+it("defaults multiple installed agents to All and installs each target", async () => {
+  const data = useEnvironmentStore.getState().data!;
+  data.registry.catalog.push({...data.registry.catalog[0], name:"claude"});
+  render(<DeviceInstallTargets group={{...group,agents:["codex","claude"]}} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
+  expect(screen.getByRole("combobox",{name:"Target agent"})).toHaveValue("all");
+  await waitFor(() => expect(screen.getByRole("button",{name:"Install on target"})).toBeEnabled());
+  fireEvent.click(screen.getByRole("button",{name:"Install on target"}));
+  await waitFor(() => expect(command).toHaveBeenCalledTimes(2));
+  expect(command).toHaveBeenCalledWith(expect.objectContaining({agent:"claude"}));
+  expect(command).toHaveBeenCalledWith(expect.objectContaining({agent:"codex"}));
+});

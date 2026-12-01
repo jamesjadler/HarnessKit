@@ -127,9 +127,8 @@ fn source(
                     if let Some(command) = override_command.filter(|s| !s.trim().is_empty()) {
                         entry.command = command.into();
                     } else if entry.command.contains(['/', '\\', ':']) {
-                        return Err(invalid(
-                            "An absolute or relative source command path requires a destination command override.",
-                        ));
+                        // Resolve the launcher on the destination, never reuse a source-machine path.
+                        entry.command = entry.command.rsplit(['/', '\\']).next().unwrap_or_default().into();
                     }
                     return Ok(entry);
                 }
@@ -310,6 +309,15 @@ pub(super) fn receive(adapters: &[Box<dyn AgentAdapter>], req: &Value) -> Result
         .ok_or_else(|| invalid("Invalid MCP name"))?
         .into();
     portable(&entry)?;
+    if entry.transport == McpTransport::Stdio && !entry.command.contains(['/', '\\', ':']) {
+        #[cfg(not(windows))]
+        if let Some(name) = entry.command.strip_suffix(".exe").or_else(|| entry.command.strip_suffix(".cmd")) {
+            entry.command = name.into();
+        }
+        if let Some(path) = crate::scanner::run_which(&entry.command) {
+            entry.command = path;
+        }
+    }
     if entry.transport == McpTransport::Stdio && !command_exists(&entry.command) {
         return Err(invalid(
             "Required MCP command is not installed on the destination; install it there or supply its destination path.",
