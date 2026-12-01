@@ -195,8 +195,13 @@ fn tailscale() -> Result<Value, HkError> {
     .into_iter()
     .find(|p| Path::new(p).is_file())
     .unwrap_or("tailscale");
+    let mut cmd = crate::command(program);
+    // The macOS app executable otherwise inherits GUI mode from a desktop parent
+    // and can exit successfully with a non-JSON GUI startup message.
+    #[cfg(target_os = "macos")]
+    cmd.env("TAILSCALE_BE_CLI", "true");
     let out = super::transport::bounded_output(
-        crate::command(program).args(["status", "--json"]),
+        cmd.args(["status", "--json"]),
         Duration::from_secs(5),
     )
     .map_err(|_| network("Install and connect Tailscale on this device to use device codes."))?;
