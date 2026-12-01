@@ -1,3 +1,4 @@
+import { parseError } from "@/lib/error-types";
 import { create } from "zustand";
 import { transport } from "@/lib/transport";
 import type {
@@ -32,7 +33,7 @@ export const useManagedFileStore = create<State>((set, get) => ({
       if (request === generation)
         set({ files: result.files, loaded: true, error: null });
     } catch (e) {
-      if (request === generation) set({ error: String(e) });
+      if (request === generation) set({ error: parseError(e).message });
     } finally {
       if (request === generation) set({ loading: false });
     }
@@ -48,7 +49,7 @@ export const useManagedFileStore = create<State>((set, get) => ({
       set({ files: result.files, loaded: true });
       return result;
     } catch (e) {
-      set({ error: String(e) });
+      set({ error: parseError(e).message });
       throw e;
     } finally {
       set({ busy: false });

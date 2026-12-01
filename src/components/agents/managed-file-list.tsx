@@ -1,3 +1,4 @@
+import { parseError } from "@/lib/error-types";
 import { EnvironmentOsIcon } from "@/components/shared/environment-os-icon";
 import { useEnvironmentStore } from "@/stores/environment-store";
 import {
@@ -142,7 +143,7 @@ export function ManagedFileRow({
             : "Saved. Sync status is shown for each environment.",
       );
     } catch (e) {
-      setError(String(e));
+      setError(parseError(e).message);
     }
   };
   const compare = () => {
@@ -249,7 +250,7 @@ export function ManagedFileRow({
                     aria-label={`Copy ${c.environment} path`}
                     onClick={() =>
                       copyPathToClipboard(c.path).catch((e) =>
-                        setError(String(e)),
+                        setError(parseError(e).message),
                       )
                     }
                   >

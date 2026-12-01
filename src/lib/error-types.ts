@@ -30,10 +30,9 @@ export function parseError(error: unknown): HkError {
       if (
         parsed &&
         typeof parsed === "object" &&
-        "kind" in parsed &&
         "message" in parsed
       ) {
-        return parsed as HkError;
+        return parseError(parsed);
       }
     } catch {
       // Not valid JSON — fall through to legacy string matching
@@ -62,16 +61,12 @@ export function parseError(error: unknown): HkError {
     return { kind: "Internal", message: error };
   }
 
-  // Already-parsed object format (e.g., from direct JS calls)
-  if (
-    error &&
-    typeof error === "object" &&
-    "kind" in error &&
-    "message" in error
-  ) {
-    return error as HkError;
+  if (error && typeof error === "object") {
+    if ("message" in error && typeof error.message === "string") {
+      return { kind: "kind" in error ? error.kind as HkErrorKind : "Internal", message: error.message };
+    }
+    return { kind: "Internal", message: "The operation could not be completed. Please try again." };
   }
-
   return { kind: "Internal", message: String(error) };
 }
 

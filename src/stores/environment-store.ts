@@ -1,3 +1,4 @@
+import { parseError } from "@/lib/error-types";
 import { create } from "zustand";
 import type { EnvironmentOverview } from "@/lib/environments";
 import { transport } from "@/lib/transport";
@@ -36,7 +37,7 @@ export const useEnvironmentStore = create<State>((set) => {
           set({ data });
         } catch (error) {
           set({
-            error: error instanceof Error ? error.message : String(error),
+            error: parseError(error).message,
           });
           throw error;
         } finally {
