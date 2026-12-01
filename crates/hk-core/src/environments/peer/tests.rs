@@ -259,3 +259,12 @@ fn native_peer_rejects_symlink_ancestors() {
         .is_err()
     );
 }
+
+#[test]
+fn malformed_inputs_identify_source_without_disclosing_payload() {
+    for source in ["Tailscale status output", "Saved device pairing settings (peers.json)"] {
+        let err = parse_json::<Value>(b"private payload", source).unwrap_err().to_string();
+        assert!(err.contains(source));
+        assert!(!err.contains("private payload"));
+    }
+}

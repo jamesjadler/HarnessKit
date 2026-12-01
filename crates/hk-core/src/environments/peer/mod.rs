@@ -127,7 +127,7 @@ fn config_path(home: &Path) -> PathBuf {
 }
 fn load(home: &Path) -> Result<Config, HkError> {
     match std::fs::read(config_path(home)) {
-        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Ok(bytes) => parse_json(&bytes, "Saved device pairing settings (peers.json)"),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config {
             id: uuid::Uuid::new_v4().to_string(),
             ..Default::default()
@@ -205,7 +205,7 @@ fn tailscale() -> Result<Value, HkError> {
             "Tailscale is not connected. Open Tailscale and sign in.",
         ));
     }
-    let v: Value = serde_json::from_slice(&out.stdout)?;
+    let v: Value = parse_json(&out.stdout, "Tailscale status output")?;
     if v["BackendState"] != "Running" {
         return Err(network("Connect Tailscale before pairing devices."));
     }
@@ -861,4 +861,8 @@ pub fn command(home: &Path, req: Command) -> Result<Value, HkError> {
     Ok(
         json!({"address":*rt.address.lock(),"error":*rt.error.lock(),"candidates":*rt.candidates.lock(),"peers":peers,"invitation":code,"excluded":config.excluded}),
     )
+}
+
+fn parse_json<T: serde::de::DeserializeOwned>(bytes: &[u8], source: &str) -> Result<T, HkError> {
+    serde_json::from_slice(bytes).map_err(|e| network(&format!("{source} could not be read as JSON (line {}, column {}). Retry; if this persists, report this message. No settings were reset.", e.line(), e.column())))
 }
