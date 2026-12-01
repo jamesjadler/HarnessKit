@@ -266,3 +266,15 @@ mod tests {
         assert!(!preview.contains("hidden.txt"));
     }
 }
+
+/// Read the OS registration rather than a separate application preference.
+#[tauri::command]
+pub fn startup_setting(app: tauri::AppHandle, enabled: Option<bool>) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let startup = app.autolaunch();
+    if let Some(enabled) = enabled {
+        if enabled { startup.enable() } else { startup.disable() }
+            .map_err(|e| format!("Could not update launch on startup: {e}"))?;
+    }
+    startup.is_enabled().map_err(|e| format!("Could not read launch on startup: {e}"))
+}

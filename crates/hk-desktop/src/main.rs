@@ -26,16 +26,51 @@ fn main() {
     // Without this flag, the NSVisualEffectView APIs needed for these effects
     // are not accessible, resulting in an opaque white window background.
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--background"]),
+        ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder};
+            let open = MenuItem::with_id(app, "open", "Open HarnessKit", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit HarnessKit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let mut tray = TrayIconBuilder::new()
+                .tooltip("HarnessKit · background synchronization")
+                .menu(&menu)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.unminimize();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+            if !std::env::args().any(|arg| arg == "--background") {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.show()?;
+                }
+            }
+            Ok(())
+        })
         .manage(AppState {
             store: Arc::new(Mutex::new(store)),
             adapters: Arc::new(adapter::all_adapters()),
             pending_clones: Default::default(),
         })
         .invoke_handler(tauri::generate_handler![
+            commands::startup_setting,
             commands::discover_environments,
             commands::peer_command,
             commands::test_ssh_connection,
@@ -117,17 +152,10 @@ fn main() {
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // macOS: hide instead of quit so the dock icon keeps the app
-                // alive. Windows/Linux: closing the window quits the app
-                // (there is no dock/tray to bring a hidden window back).
-                #[cfg(target_os = "macos")]
-                {
-                    window.hide().unwrap_or_default();
+                // Keep the peer listener and synchronization worker alive.
+                // The tray menu provides reopening and an explicit quit action.
+                if window.hide().is_ok() {
                     api.prevent_close();
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    let _ = (window, api);
                 }
             }
         })

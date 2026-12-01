@@ -3,6 +3,7 @@ import { Download, Loader2, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import { StartupSetting } from "@/components/environments/startup-setting";
 import { EnvironmentManager } from "@/components/environments/environment-manager";
 import {
   applyLanguagePreference,
@@ -269,6 +270,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            <StartupSetting />
             <EnvironmentManager />
           </section>
 
