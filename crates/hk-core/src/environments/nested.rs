@@ -632,6 +632,7 @@ mod tests {
     fn project_discovery_requires_files_and_retains_existing_empty_components() {
         let (t, s, a) = setup();
         let home = t.path();
+        std::fs::create_dir_all(home.join(".codex")).unwrap();
         let root = home.join("project");
         let skills = root.join(".agents/skills");
         std::fs::create_dir_all(&skills).unwrap();
@@ -670,7 +671,7 @@ mod tests {
             .unwrap();
         let id = c.id.clone();
         std::fs::remove_file(file).unwrap();
-        let v = execute(home, &a, &s, Request::Overview).unwrap();
+        let v = execute(home, &a, &s, Request::Refresh).unwrap();
         assert!(
             v.registry
                 .catalog
@@ -851,7 +852,7 @@ mod tests {
     fn missing_edits_persist_without_enrollment_and_pause_preserves_diagnostics() {
         let (t, s, a) = setup();
         let home = t.path();
-        let v = execute(home, &a, &s, Request::Overview).unwrap();
+        let v = execute(home, &a, &s, Request::Refresh).unwrap();
         let c = &v.registry.catalog[0];
         let id = c.id.clone();
         let next = home.join("missing").to_string_lossy().into_owned();
@@ -895,7 +896,7 @@ mod tests {
         assert_eq!(c.access.state, "missing");
         assert!(c.provider.is_none());
         std::fs::create_dir(&next).unwrap();
-        let v = execute(home, &a, &s, Request::Overview).unwrap();
+        let v = execute(home, &a, &s, Request::Refresh).unwrap();
         let c = v.registry.catalog.iter().find(|c| c.id == id).unwrap();
         assert_eq!(c.access.state, "empty");
         assert!(c.provider.is_none());

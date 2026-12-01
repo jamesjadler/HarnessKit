@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "install:local": "./scripts/install-local.sh",
     "lint": "biome check src/",
-    "lint:fix": "biome check --fix src/"
+    "lint:fix": "biome check --fix src/",
+    "package:portable": "node scripts/package-portable.mjs"
   },
   "engines": {
     "node": ">=20"

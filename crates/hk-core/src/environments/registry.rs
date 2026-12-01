@@ -19,7 +19,7 @@ fn acquire_registry_lock(lock: &fs::File, timeout: std::time::Duration) -> Resul
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                 if start.elapsed() >= timeout {
                     return Err(HkError::Conflict(
-                        "Environment scan is still using the registry. Connection check could not continue; wait for the scan to finish and try again.".into(),
+                        "Environment settings are busy. Please retry shortly.".into(),
                     ));
                 }
                 std::thread::sleep(std::time::Duration::from_millis(20));
@@ -421,8 +421,23 @@ impl Coordinator {
             })
         })
     }
+    /// Slow, read-only observations must never hold the registry lock. Publish
+    /// only if the source generation is still current; otherwise a later scan
+    /// will retry without overwriting edits made while the observation ran.
+    pub(super) fn observe(&self, scan: impl FnOnce(&mut Registry) -> Result<(), HkError>) -> Result<(), HkError> {
+        let mut observed = self.transaction(|r| Ok(r.clone()))?;
+        let generation = observed.generation;
+        scan(&mut observed)?;
+        self.transaction(|current| {
+            if current.generation == generation {
+                *current = observed;
+            }
+            Ok(())
+        })
+    }
+
     pub fn refresh(&self) -> Result<(), HkError> {
-        self.transaction(|r| {
+        self.observe(|r| {
             let envs = r.environments.clone();
             for env in &envs {
                 for provider in &env.providers {
@@ -944,9 +959,26 @@ mod tests {
         owner.lock_exclusive().unwrap();
         let error = acquire_registry_lock(&waiter, std::time::Duration::from_millis(20))
             .unwrap_err();
-        assert!(error.to_string().contains("Environment scan is still using the registry"));
+        assert!(error.to_string().contains("Environment settings are busy"));
         drop(owner);
         acquire_registry_lock(&waiter, std::time::Duration::from_millis(20)).unwrap();
+    }
+
+    #[test]
+    fn observations_release_lock_and_never_overwrite_concurrent_changes() {
+        let temp = tempfile::tempdir().unwrap();
+        let c = Coordinator::new(temp.path().to_owned());
+        c.observe(|observed| {
+            // A nested transaction succeeds because observation does not own the lock.
+            c.transaction(|live| { live.path_homes.insert("new".into(), "kept".into()); Ok(()) })?;
+            observed.path_homes.insert("stale".into(), "discarded".into());
+            Ok(())
+        }).unwrap();
+        let state = c.transaction(|r| Ok(r.clone())).unwrap();
+        assert_eq!(state.path_homes.get("new").unwrap(), "kept");
+        assert!(!state.path_homes.contains_key("stale"));
+        c.observe(|r| { r.path_homes.insert("scan".into(), "fresh".into()); Ok(()) }).unwrap();
+        assert!(c.transaction(|r| Ok(r.path_homes.contains_key("scan"))).unwrap());
     }
 
     fn setup() -> (tempfile::TempDir, Coordinator) {

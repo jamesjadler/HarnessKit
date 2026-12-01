@@ -100,8 +100,9 @@ export function TextComparison({
   const rows = useRef<(HTMLDivElement | null)[]>([]);
   const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
   const scrollers = useRef<(HTMLElement | null)[]>([]);
-  const changed = blocks.flatMap((b, i) => (b.changed ? [i] : []));
-  const pending = draft.resolved.filter((x) => !x).length;
+  const blockChanged = blocks.map((b, i) => twoPane ? draft.texts[i] !== draft.rightTexts[i] : b.changed || draft.texts[i] !== b.texts[0]);
+  const changed = blocks.flatMap((_, i) => (blockChanged[i] ? [i] : []));
+  const pending = draft.resolved.filter((resolved, i) => blockChanged[i] && !resolved).length;
   const content = draft.texts.join("");
   const writable = saved.filter(
     (s, i, all) => !s.readOnly && all.findIndex((v) => v.id === s.id) === i,
@@ -369,7 +370,7 @@ export function TextComparison({
     );
     return (
       <div className={`merge-gutter ${done ? "merge-handled" : ""}`}>
-        {blocks[i].changed && (
+        {blockChanged[i] && (
           <>
             <svg
               className="merge-connector"
@@ -533,7 +534,7 @@ export function TextComparison({
                 {!twoPane && sourceBlock(selected[0], i, height)}
                 {!twoPane && controls(0, i)}
                 <div
-                  className={`merge-result-code ${block.changed ? (draft.resolved[i] ? "merge-resolved" : "merge-changed") : ""}`}
+                  className={`merge-result-code ${blockChanged[i] ? (draft.resolved[i] ? "merge-resolved" : "merge-changed") : ""}`}
                 >
                   <div className="merge-result-numbers" aria-hidden="true">
                     {text.split("\n").map((_, n) => (
@@ -568,7 +569,7 @@ export function TextComparison({
                           !/(^|[^\r])\n/.test(previous)
                             ? e.target.value.replace(/\r?\n/g, "\r\n")
                             : e.target.value;
-                        d.resolved[i] = !block.changed;
+                        d.resolved[i] = twoPane && d.texts[i] === d.rightTexts[i];
                         d.ignored[i] = [];
                       })
                     }
@@ -620,7 +621,7 @@ export function TextComparison({
                               !/(^|[^\r])\n/.test(previous)
                                 ? e.target.value.replace(/\r?\n/g, "\r\n")
                                 : e.target.value;
-                            d.resolved[i] = !block.changed;
+                            d.resolved[i] = twoPane && d.texts[i] === d.rightTexts[i];
                             d.ignored[i] = [];
                           })
                         }

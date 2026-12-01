@@ -40,3 +40,12 @@ Operational limits:
 Approved interactive guide is now implemented in production. New connections show compact type-specific guidance with expandable ordered steps; discovery reuses selected addresses and distinguishes network presence from SSH access. Existing environment, inventory and notification warnings expose the same targeted troubleshooting guide. Failed forms retain their values. Existing SSH aliases/authentication can supply user and port when overrides are blank. Host identity verification and BatchMode remain enforced. New SSH/WSL/mounted connections stay paused until reviewed; connections with no detected providers can be added and explicitly mapped afterward.
 
 Validation: 395 frontend tests passed, full core/web suites passed (885 tests, one live SSH test excluded); an additional mounted-connection paused-default regression passed. Changed UI files pass Biome; TypeScript/Vite and CLI builds passed. Review server restarted on 127.0.0.1:7070. Native Windows runtime validation remains outstanding; no new live Mac authentication was claimed or configured.
+
+## Next work — 2026-12-01
+
+- Add direct HarnessKit-to-HarnessKit environment connections over Tailscale. Discover running installations, explicitly approve/pair devices, and exchange inventories and sync operations through the app instead of SSH. No remote Python installation or OS username/password should be required. Include revocation, scoped access, offline/reconnect behavior, and version compatibility. Discovery alone must not authorize file access. This is backlog work, not implemented yet.
+- Continue improving the diff editor toward the agreed IntelliJ-style two/three-way experience. This pass adds live transfer controls for edits in previously matching blocks and removes identical blocks from change navigation; broader editor work remains.
+- Verify live multi-machine scanning after moving background skill and managed-file observations outside the registry lock. Stale scan results are discarded when concurrent settings changes occur.
+- Produce portable Tauri snapshot packages for Windows and macOS, with bundled UI/backend and upstream automatic updates disabled. Native platform builds are required.
+
+Validation for this pass: 23 focused frontend tests and the frontend production build passed. Environment suite passed 83 tests with one live test ignored after updating three tests for the previously approved explicit-refresh and agent-home tracking behavior. Native package builds pending.

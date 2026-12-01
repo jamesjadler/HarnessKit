@@ -1,12 +1,11 @@
+import { EnvironmentOsIcon } from "@/components/shared/environment-os-icon";
+import { useEnvironmentStore } from "@/stores/environment-store";
 import {
   Check,
   ChevronRight,
   Copy,
-  Laptop,
-  Monitor,
   Plus,
   RefreshCw,
-  Terminal,
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -49,11 +48,7 @@ function CopyIcon({
     !copy.error &&
     !copy.pending &&
     copy.fingerprint === latestRevision(file)?.fingerprint;
-  const Icon = /windows/i.test(copy.environment)
-    ? Monitor
-    : /mac/i.test(copy.environment)
-      ? Laptop
-      : Terminal;
+  const os = useEnvironmentStore((state) => state.data?.registry.environments.find((env) => env.id === copy.environment_id)?.os);
   const label = `${copy.machine} / ${copy.environment} · ${copy.error ?? (!copy.enabled ? "Sync off" : good ? "Synced" : "Not-synced")}`;
   return (
     <span
@@ -62,7 +57,7 @@ function CopyIcon({
       title={label}
       className={`managed-env ${!copy.enabled ? "muted" : good ? "synced" : copy.error && /permission|denied/i.test(copy.error) ? "denied" : "attention"}`}
     >
-      <Icon size={15} />
+      <EnvironmentOsIcon os={os} size={15} />
     </span>
   );
 }

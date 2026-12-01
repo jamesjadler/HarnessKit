@@ -630,7 +630,7 @@ pub fn execute(
     // Serialize entire command across API callers. The coordinator lock also protects each persisted phase.
     static COMMANDS: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
     let _guard = COMMANDS.lock();
-    let (changed, previous_count) = c.transaction(|r| {
+    c.transaction(|r| {
         if !r.environments.iter().any(|e| e.id == "local") {
             r.environments.push(super::registry::Environment {
                 id: "local".into(),
@@ -644,7 +644,10 @@ pub fn execute(
         }
         super::catalog::reconcile_local(r, home, adapters, store)?;
         super::nested::reconcile(r, adapters, store)?;
-        scan(r, adapters)?;
+        Ok(())
+    })?;
+    c.observe(|r| scan(r, adapters))?;
+    let (changed, previous_count) = c.transaction(|r| {
         let before = r
             .managed_files
             .iter()

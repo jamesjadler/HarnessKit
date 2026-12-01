@@ -1,3 +1,4 @@
+import { EnvironmentOsIcon } from "@/components/shared/environment-os-icon";
 import { Check, Clock, Monitor, TriangleAlert, Unplug } from "lucide-react";
 import { Link } from "react-router-dom";
 import { memberStatus } from "@/lib/environments";
@@ -53,19 +54,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
                     : "text-[var(--trust-safe)]"
             }
           >
-            {e?.os === "windows" ? (
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" />
-              </svg>
-            ) : (
-              <Monitor size={18} />
-            )}
+            <EnvironmentOsIcon os={e?.os} />
           </span>
         );
       })}

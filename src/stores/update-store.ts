@@ -67,7 +67,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   dismissed: false,
 
   async checkForUpdate() {
-    if (get().checking) return;
+    if (import.meta.env.VITE_PORTABLE === "true" || get().checking) return;
     const startedAt = Date.now();
     set({ checking: true });
     try {
@@ -117,7 +117,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   },
 
   async confirmUpdate() {
-    if (get().installing) return;
+    if (import.meta.env.VITE_PORTABLE === "true" || get().installing) return;
     set({ installing: true, showChangelog: false });
     try {
       const update = await check();

@@ -322,3 +322,18 @@ it("keeps historical panes read-only and disables arrows targeting them", () => 
     screen.getByRole("button", { name: "Use Ubuntu change 1" }),
   ).toBeDisabled();
 });
+
+it("shows transfer controls for edits to previously matching blocks", () => {
+  render(<TextComparison left={{ ...left, content: "same\nleft\n" }} right={{ ...right, content: "same\nright\n" }} onSave={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: "Use Windows change 1" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Result block 1"), { target: { value: "edited\n" } });
+  fireEvent.click(screen.getByRole("button", { name: "Use Windows change 1" }));
+  expect(screen.getByLabelText("Ubuntu block 1")).toHaveValue("edited\n");
+});
+
+it("removes resolved two-pane changes from navigation after copying", () => {
+  render(<TextComparison left={left} right={right} onSave={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Use Windows change 1" }));
+  expect(screen.getByRole("button", { name: /Next change/ })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Use Windows change 1" })).not.toBeInTheDocument();
+});

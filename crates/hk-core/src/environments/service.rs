@@ -1023,13 +1023,13 @@ mod provider_tests {
         let adapters: Vec<Box<dyn AgentAdapter>> = vec![Box::new(
             crate::adapter::codex::CodexAdapter::with_home(home.into()),
         )];
-        execute(home, &adapters, &store, Request::Overview).unwrap();
+        execute(home, &adapters, &store, Request::Refresh).unwrap();
         let custom = home.join("custom");
         std::fs::create_dir_all(custom.join("skills")).unwrap();
         store
             .set_agent_path("codex", Some(custom.to_str().unwrap()))
             .unwrap();
-        let view = execute(home, &adapters, &store, Request::Overview).unwrap();
+        let view = execute(home, &adapters, &store, Request::Refresh).unwrap();
         assert!(
             view.registry.environments[0]
                 .providers
@@ -1041,7 +1041,7 @@ mod provider_tests {
         store
             .set_agent_path("codex", Some(second.to_str().unwrap()))
             .unwrap();
-        let view = execute(home, &adapters, &store, Request::Overview).unwrap();
+        let view = execute(home, &adapters, &store, Request::Refresh).unwrap();
         assert!(
             view.registry.environments[0]
                 .providers
@@ -1049,9 +1049,9 @@ mod provider_tests {
                 .any(|p| p.root == second.join("skills").to_string_lossy())
         );
         store.set_agent_enabled("codex", false).unwrap();
-        execute(home, &adapters, &store, Request::Overview).unwrap();
+        execute(home, &adapters, &store, Request::Refresh).unwrap();
         store.set_agent_enabled("codex", true).unwrap();
-        let view = execute(home, &adapters, &store, Request::Overview).unwrap();
+        let view = execute(home, &adapters, &store, Request::Refresh).unwrap();
         // Relocating an enrolled root requires an explicit resume after review.
         assert!(view.registry.environments[0].providers[0].paused);
     }
