@@ -115,6 +115,12 @@ pub(super) fn execute(
     if action == "extension_install" {
         if !matches!(e.connection, Connection::Local) { return Err(invalid("Install onto this environment from its native HarnessKit instance")); }
         if !catalog.iter().any(|c| Some(c.name.as_str()) == req["agent"].as_str() && c.project.is_none()) { return Err(invalid("Destination agent is not enabled for sharing")); }
+        let adapter = adapters.iter().find(|a| Some(a.name()) == req["agent"].as_str())
+            .ok_or_else(|| invalid("Destination agent is unavailable"))?;
+        let base = adapter.base_dir().to_string_lossy().into_owned();
+        if !catalog.iter().any(|c| Some(c.name.as_str()) == req["agent"].as_str() && c.project.is_none() && same(&c.home, &base)) {
+            return Err(invalid("Device installation does not yet support this agent’s custom home. Install from the destination device instead."));
+        }
         return environments::extension_installs::receive(adapters, req);
     }
     match action {

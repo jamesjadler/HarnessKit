@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EnvironmentSelector } from "@/components/environments/environment-status";
 import { BulkInstallDialog } from "@/components/extensions/bulk-install-dialog";
+import { ResizableDetail } from "@/components/extensions/resizable-detail";
 import { ExtensionDetail } from "@/components/extensions/extension-detail";
 import { ExtensionFilters } from "@/components/extensions/extension-filters";
 import { ExtensionTable } from "@/components/extensions/extension-table";
@@ -337,9 +338,9 @@ export default function ExtensionsPage() {
           )}
         </div>
         {selectedId && (
-          <div className="absolute right-0 top-0 bottom-0 w-96 z-10">
+          <ResizableDetail>
             <ExtensionDetail />
-          </div>
+          </ResizableDetail>
         )}
       </div>
       {showBulkInstall && (
