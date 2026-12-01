@@ -16,7 +16,8 @@ fn acquire_registry_lock(lock: &fs::File, timeout: std::time::Duration) -> Resul
     loop {
         match lock.try_lock_exclusive() {
             Ok(()) => return Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            // fs2 uses ERROR_LOCK_VIOLATION on Windows, which is not WouldBlock.
+            Err(e) if e.raw_os_error() == fs2::lock_contended_error().raw_os_error() => {
                 if start.elapsed() >= timeout {
                     return Err(HkError::Conflict(
                         "Environment settings are busy. Please retry shortly.".into(),
