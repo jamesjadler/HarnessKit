@@ -69,3 +69,7 @@ Environment settings now include code generation/entry, detected devices, pairin
 Validation: 91 environment tests passed, one live SSH test ignored; 15 focused UI tests passed; production TypeScript/Vite build passed. Live native cross-device pairing remains to be tested in the delivered builds. Native Windows/macOS packaging follows this commit. Scanning-progress UX remains backlog.
 
 Portable delivery: Windows x64 and macOS ARM64 builds both passed for source revision `7989402913f246cb4dceeca0158ad615e0b29d25`. The new `HarnessKit-7989402` Desktop shortcut/app and matching Downloads ZIPs are delivered on each machine. No app launch or live pairing performed. macOS uses an ad-hoc signature, without Developer ID notarization.
+
+## Portable build delivery convention
+
+For future Windows and macOS portable builds, store the packaged executable/app and ZIP under a project-level `build/` folder on each native machine. Keep only the latest HarnessKit launcher/app on that machine's Desktop, updating it after a successful build. Preserve older build artifacts under `build/`, not as accumulating Desktop entries. This supersedes the previous Downloads delivery convention. Do not relocate existing builds solely for this instruction; apply it to future deliveries.
