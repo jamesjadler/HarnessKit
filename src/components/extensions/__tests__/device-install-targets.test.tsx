@@ -11,7 +11,7 @@ const group = {name:"example",kind:"mcp",instances:[{id:"source",environment_id:
 const command = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();command.mockResolvedValue(undefined);
-  useDeviceInstallStore.setState({deployments:[],loaded:true,loading:false,error:null,refresh:vi.fn(),command});
+  useDeviceInstallStore.setState({agentJobs:[],deployments:[],loaded:true,loading:false,error:null,refresh:vi.fn(),command});
   useEnvironmentStore.setState({data:{registry:{environments:[{id:"local",machine:"Desktop",name:"Windows",os:"windows"},{id:"remote",machine:"Laptop",name:"macOS",os:"macos",connection:{type:"peer"}}],catalog:[{environment:"remote",name:"codex",enabled:true,detected:true,home_enabled:true}]}} as EnvironmentOverview});
   vi.mocked(transport).mockResolvedValue({supported:true,warnings:[],requires_command_override:false});
 });
@@ -41,14 +41,14 @@ it("allows opting out after install without removing the copy", async () => {
 });
 it("defaults to the installed agent instead of catalog order", async () => {
   const data = useEnvironmentStore.getState().data!;
-  data.registry.catalog.unshift({...data.registry.catalog[0], name:"claude"});
+  data.registry.catalog!.unshift({...data.registry.catalog![0], name:"claude"});
   render(<DeviceInstallTargets group={{...group,agents:["codex"]}} />);
   fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
   expect(screen.getByRole("combobox",{name:"Target agent"})).toHaveValue("codex");
 });
 it("defaults multiple installed agents to All and installs each target", async () => {
   const data = useEnvironmentStore.getState().data!;
-  data.registry.catalog.push({...data.registry.catalog[0], name:"claude"});
+  data.registry.catalog!.push({...data.registry.catalog![0], name:"claude"});
   render(<DeviceInstallTargets group={{...group,agents:["codex","claude"]}} />);
   fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
   expect(screen.getByRole("combobox",{name:"Target agent"})).toHaveValue("all");
@@ -57,4 +57,15 @@ it("defaults multiple installed agents to All and installs each target", async (
   await waitFor(() => expect(command).toHaveBeenCalledTimes(2));
   expect(command).toHaveBeenCalledWith(expect.objectContaining({agent:"claude"}));
   expect(command).toHaveBeenCalledWith(expect.objectContaining({agent:"codex"}));
+});
+
+it("queues independently of direct install support and keeps installer separate from targets", async () => {
+  const data = useEnvironmentStore.getState().data!;
+  data.registry.catalog!.push({...data.registry.catalog![0], name:"claude"});
+  vi.mocked(transport).mockResolvedValue({supported:false,reason:"Launcher missing",warnings:[],requires_command_override:false});
+  render(<DeviceInstallTargets group={{...group,agents:["codex","claude"]}} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
+  fireEvent.change(screen.getByRole("combobox",{name:"Agent performing installation"}),{target:{value:"claude"}});
+  fireEvent.click(screen.getByRole("button",{name:"Queue install for next agent session"}));
+  await waitFor(() => expect(command).toHaveBeenCalledWith({action:"queue",extension_id:"source",environment:"remote",installer:"claude",agents:["codex","claude"]}));
 });

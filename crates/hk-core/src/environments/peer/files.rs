@@ -112,6 +112,20 @@ pub(super) fn execute(
             .find(|p| !p.disabled && !p.paused && same(&p.root, root))
     };
     let action = string(req, "action")?;
+    if action.starts_with("agent_install_") {
+        if !matches!(e.connection, Connection::Local) { return Err(invalid("Queue installs on the native device environment")); }
+        let job = &req["job"];
+        let agents = job["agents"].as_array().ok_or_else(|| invalid("Target agents required"))?;
+        for name in agents.iter().chain(std::iter::once(&job["installer"])) {
+            let name = name.as_str().ok_or_else(|| invalid("Invalid agent"))?;
+            let adapter = adapters.iter().find(|a| a.name() == name).ok_or_else(|| invalid("Agent unavailable"))?;
+            let base = adapter.base_dir().to_string_lossy().into_owned();
+            if !catalog.iter().any(|c| c.name == name && c.project.is_none() && same(&c.home, &base)) {
+                return Err(invalid("Queue requires an enabled native agent home shared by the target"));
+            }
+        }
+        return environments::agent_installs::receive(home, adapters, req);
+    }
     if action == "extension_install" {
         if !matches!(e.connection, Connection::Local) { return Err(invalid("Install onto this environment from its native HarnessKit instance")); }
         if !catalog.iter().any(|c| Some(c.name.as_str()) == req["agent"].as_str() && c.project.is_none()) { return Err(invalid("Destination agent is not enabled for sharing")); }

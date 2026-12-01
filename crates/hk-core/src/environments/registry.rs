@@ -115,6 +115,8 @@ impl Default for Preferences {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Registry {
     #[serde(default)]
+    pub agent_installs: Vec<super::agent_installs::Job>,
+    #[serde(default)]
     pub extension_deployments: Vec<super::extension_installs::Deployment>,
     #[serde(default)]
     pub managed_files: Vec<super::managed_files::ManagedFile>,

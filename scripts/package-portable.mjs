@@ -16,10 +16,14 @@ writeFileSync(config, JSON.stringify({ bundle: { createUpdaterArtifacts: false }
 const args = ['tauri', 'build', '--config', config];
 if (platform === 'darwin') args.push('--bundles', 'app');
 else args.push('--no-bundle', '--config', resolve(root, 'crates/hk-desktop/tauri.windows.conf.json'));
+run('cargo', ['build', '--release', '-p', 'hk-cli'], { env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: '12.0' } });
 run('cargo', args, { env: { ...process.env, VITE_PORTABLE: 'true', MACOSX_DEPLOYMENT_TARGET: '12.0' } });
 if (platform === 'darwin') {
   cpSync(resolve(root, 'target/release/bundle/macos/HarnessKit.app'), resolve(output, 'HarnessKit.app'), { recursive: true });
+  cpSync(resolve(root, 'target/release/hk'), resolve(output, 'HarnessKit.app/Contents/MacOS/hk'));
+  run('codesign', ['--force', '--deep', '--sign', '-', resolve(output, 'HarnessKit.app')]);
 } else {
+  cpSync(resolve(root, 'target/release/hk.exe'), resolve(output, 'hk.exe'));
   cpSync(resolve(root, 'target/release/hk-desktop.exe'), resolve(output, 'HarnessKit.exe'));
   cpSync(resolve(root, 'crates/hk-desktop/icons'), resolve(output, 'icons'), { recursive: true });
 }

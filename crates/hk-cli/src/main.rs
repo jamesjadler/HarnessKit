@@ -120,6 +120,12 @@ enum Commands {
 }
 
 fn main() -> Result<()> {
+    let queue_args: Vec<String> = std::env::args().skip(1).collect();
+    if queue_args.first().is_some_and(|a| a == "install-queue") {
+        let output = hk_core::environments::agent_installs::cli(&hk_core::home_dir(), &queue_args[1..], &adapter::all_adapters())?;
+        if !output.is_empty() { println!("{output}"); }
+        return Ok(());
+    }
     let cli = Cli::parse();
 
     if let Commands::Serve {

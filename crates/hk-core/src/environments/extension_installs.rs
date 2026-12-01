@@ -20,6 +20,8 @@ fn yes() -> bool {
 }
 #[derive(Default, Deserialize)]
 pub struct Request {
+    pub installer: Option<String>,
+    pub agents: Option<Vec<String>>,
     pub action: String,
     pub extension_id: Option<String>,
     pub environment: Option<String>,
@@ -192,6 +194,9 @@ pub fn execute(
     req: Request,
 ) -> Result<Value, HkError> {
     let c = coordinator(home);
+    if matches!(req.action.as_str(), "queue" | "queue_retry" | "queue_cancel" | "queue_list") {
+        return super::agent_installs::execute(home, store, &req);
+    }
     if req.action == "list" {
         return c.transaction(|r| Ok(json!({"deployments":r.extension_deployments,"supported":true,"warnings":[],"requires_command_override":false})));
     }

@@ -228,3 +228,5 @@ pub mod peer;
 mod tailscale;
 
 pub mod extension_installs;
+
+pub mod agent_installs;

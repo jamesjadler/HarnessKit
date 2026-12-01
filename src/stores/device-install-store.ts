@@ -17,7 +17,12 @@ export interface InstallPreview {
   warnings: string[];
   requires_command_override: boolean;
 }
+export interface AgentInstallJob {
+  id: string; extension_id: string; environment: string | null; installer: string;
+  agents: string[]; status: string; outcome: string | null;
+}
 interface State {
+  agentJobs: AgentInstallJob[];
   deployments: DeviceDeployment[];
   loading: boolean;
   loaded: boolean;
@@ -26,18 +31,18 @@ interface State {
   command: (req: Record<string, unknown>) => Promise<void>;
 }
 export const useDeviceInstallStore = create<State>((set, get) => ({
-  deployments: [], loading: false, loaded: false, error: null,
+  agentJobs: [], deployments: [], loading: false, loaded: false, error: null,
   async refresh() {
     if (get().loading) return;
     set({loading:true});
     try {
-      const result = await transport<{deployments: DeviceDeployment[]}>("extension_device_install", {req:{action:"list"}});
-      set({deployments:result.deployments, loaded:true, error:null});
+      const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]}>("extension_device_install", {req:{action:"queue_list"}});
+      set({deployments:result.deployments, ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
     } catch (e) { set({error:parseError(e).message}); }
     finally { set({loading:false}); }
   },
   async command(req) {
-    const result = await transport<{deployments: DeviceDeployment[]}>("extension_device_install", {req});
-    set({deployments:result.deployments, loaded:true, error:null});
+    const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]}>("extension_device_install", {req});
+    set({deployments:result.deployments, ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
   },
 }));
