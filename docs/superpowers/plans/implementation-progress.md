@@ -49,3 +49,11 @@ Validation: 395 frontend tests passed, full core/web suites passed (885 tests, o
 - Produce portable Tauri snapshot packages for Windows and macOS, with bundled UI/backend and upstream automatic updates disabled. Native platform builds are required.
 
 Validation for this pass: 23 focused frontend tests and the frontend production build passed. Environment suite passed 83 tests with one live test ignored after updating three tests for the previously approved explicit-refresh and agent-home tracking behavior. Native package builds pending.
+
+## Native portable packages delivered — 2026-12-01
+
+Source snapshot: `dc1c8f97b3864b270e0692d3fc41e64f04e7fa5d`.
+
+- macOS arm64 package built successfully; the .app was copied to the Mac Desktop and its ZIP to Downloads. Ad-hoc signed, not Developer ID signed or notarized.
+- Windows x64 package built successfully; portable folder and ZIP were copied to Downloads and a Desktop shortcut points to the packaged executable. Installed native MSVC Build Tools/Windows SDK, Rust, Node/npm, NASM and the official Tauri CLI. Rust crashed with STATUS_ACCESS_VIOLATION during the default optimized build; the single retry succeeded with `CARGO_BUILD_JOBS=2` and `CARGO_PROFILE_RELEASE_LTO=false`.
+- Native package builds passed. No extra UI launch or verification pass was performed. Portable builds retain existing per-user app settings, contain no copied credentials, and disable upstream automatic updates.
