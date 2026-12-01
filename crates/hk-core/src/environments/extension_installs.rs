@@ -54,10 +54,18 @@ fn fingerprint(entry: &McpServerEntry) -> String {
     )
 }
 fn portable(entry: &McpServerEntry) -> Result<(), HkError> {
-    if !entry.env.is_empty() || !entry.headers.is_empty() {
-        return Err(invalid(
-            "MCP environment values and headers are destination credentials/settings. Configure a credential-free source entry before device installation.",
-        ));
+    // A known boolean launcher flag is portable; unknown environment values
+    // still require destination setup and are never printed in errors.
+    let blocked: Vec<_> = entry.env.iter().filter(|(key, value)| {
+        !(key.as_str() == "BMD_IS_MCPB" && matches!(value.as_str(), "0" | "1"))
+    }).map(|(key, _)| key.as_str()).collect();
+    if !blocked.is_empty() {
+        return Err(invalid(&format!(
+            "These MCP environment settings need destination-specific setup: {}. Their values were not copied. Known non-secret launch flags can be synchronized.", blocked.join(", ")
+        )));
+    }
+    if !entry.headers.is_empty() {
+        return Err(invalid("MCP request headers may contain credentials. Configure authentication on the destination; header values were not copied."));
     }
     if entry.transport == McpTransport::Stdio {
         // Only package references and launcher flags are portable without inspecting or copying secrets.
@@ -378,6 +386,11 @@ mod tests {
         let mut e = McpServerEntry::default();
         e.args = vec!["-y".into(), "@example/server".into()];
         assert!(portable(&e).is_ok());
+        e.env.insert("BMD_IS_MCPB".into(), "1".into());
+        assert!(portable(&e).is_ok());
+        e.env.insert("BMD_IS_MCPB".into(), "unexpected-value".into());
+        assert!(portable(&e).is_err());
+        e.env.insert("BMD_IS_MCPB".into(), "1".into());
         e.env.insert("TOKEN".into(), "secret".into());
         assert!(portable(&e).is_err());
         e.env.clear();
