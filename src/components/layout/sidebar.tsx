@@ -1,3 +1,5 @@
+import { notificationCount } from "@/lib/notification-count";
+import { useEnvironmentStore } from "@/stores/environment-store";
 import { clsx } from "clsx";
 import {
   Bell,
@@ -35,10 +37,12 @@ function SidebarLink({
   to,
   icon: Icon,
   label,
+  count = 0,
 }: {
   to: string;
   icon: React.ElementType;
   label: string;
+  count?: number;
 }) {
   return (
     <NavLink
@@ -66,6 +70,11 @@ function SidebarLink({
             )}
           />
           {label}
+          {count > 0 && (
+            <span aria-label={`${count} actions needed`} className="ml-auto rounded-full bg-warning/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-warning">
+              {count}
+            </span>
+          )}
         </>
       )}
     </NavLink>
@@ -75,6 +84,7 @@ function SidebarLink({
 export function Sidebar() {
   const { t } = useTranslation("navigation");
   const serverInfo = useServerInfo();
+  const count = useEnvironmentStore((state) => notificationCount(state.data));
   return (
     <aside className="flex h-full w-48 shrink-0 flex-col px-3 pb-5 select-none">
       {/* Top spacer for traffic lights */}
@@ -104,6 +114,7 @@ export function Sidebar() {
             to={item.to}
             icon={item.icon}
             label={t(item.labelKey)}
+            count={item.to === "/notifications" ? count : 0}
           />
         ))}
 

@@ -1,3 +1,4 @@
+import { notificationPathIssues } from "@/lib/notification-count";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EnvironmentConnectionHelp } from "@/components/environments/connection-guide";
@@ -547,22 +548,7 @@ export default function NotificationsPage() {
   const [params] = useSearchParams();
   const [showAll, setShowAll] = useState(false);
   const selected = params.get("skill");
-  const pathIssues =
-    data?.registry.environments.flatMap((environment) =>
-      environment.providers
-        .filter(
-          (provider) =>
-            provider.last_error &&
-            !provider.disabled &&
-            !data?.registry.catalog?.some(
-              (c) =>
-                c.environment === environment.id &&
-                c.provider === provider.id &&
-                (c.tracked === false || !c.enabled || c.home_enabled === false),
-            ),
-        )
-        .map((provider) => ({ environment, provider })),
-    ) ?? [];
+  const pathIssues = notificationPathIssues(data);
   const jobs =
     data?.registry.jobs?.filter(
       (j) => showAll || j.status === "pending" || !!j.error,
