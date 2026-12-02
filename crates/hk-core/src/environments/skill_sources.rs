@@ -419,3 +419,37 @@ mod matching_tests {
         ));
     }
 }
+
+pub fn shared_identities(r: &Registry, environment: &str) -> Vec<Candidate> {
+    let mut result = vec![];
+    for skill in r.skills.iter().filter(|s| s.identity_confirmed && !s.stopped) {
+        let Some(source) = r.skill_identity_sources.get(&skill.id) else { continue; };
+        for member in skill.members.iter().filter(|m| m.environment == environment && !m.excluded && m.error.is_none()) {
+            if let Some(bytes) = skill.revisions.iter().rev().filter_map(|v| v.snapshot.as_ref()).find(|f| Some(&f.fingerprint) == member.fingerprint.as_ref()).and_then(|f| f.files.get("SKILL.md")) {
+                result.push(Candidate { name: skill.name.clone(), folder: skill.name.clone(), url: source.clone(), content: content_id(bytes) });
+            }
+        }
+    }
+    result
+}
+pub fn receive_identities(r: &mut Registry, entries: Vec<Candidate>) {
+    for entry in entries.into_iter().filter(|e| !e.url.is_empty() && e.url.len() <= 2048 && e.content.len() == 64) {
+        if !r.skill_source_index.iter().any(|old| old.url == entry.url && old.name == entry.name && old.content == entry.content) { r.skill_source_index.push(entry); }
+    }
+    apply_cached(r);
+}
+pub fn sync_identities(home: &Path) -> Result<(), HkError> {
+    let c = Coordinator::new(home.join(".harnesskit/environments"));
+    let r = c.overview()?.registry;
+    let entries: Vec<_> = r.environments.iter().filter(|e| matches!(e.connection, super::transport::Connection::Local) && !e.paused).flat_map(|e| shared_identities(&r, &e.id)).collect();
+    for env in r.environments.iter().filter(|e| !e.paused) {
+        if let super::transport::Connection::Peer { device, environment } = &env.connection {
+            let response = super::peer::run(home, device, environment, serde_json::json!({"action":"skill_identities","entries":entries}));
+            if let Ok(value) = response {
+                let incoming: Vec<Candidate> = serde_json::from_value(value)?;
+                c.transaction(|r| { receive_identities(r, incoming); Ok(()) })?;
+            }
+        }
+    }
+    Ok(())
+}

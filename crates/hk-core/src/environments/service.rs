@@ -980,6 +980,7 @@ pub fn start(home: std::path::PathBuf, adapters: std::sync::Arc<Vec<Box<dyn Agen
         loop {
             std::thread::sleep(std::time::Duration::from_secs(30));
             if let Ok(store) = Store::open(&home.join(".harnesskit/metadata.db")) {
+                if let Err(error) = super::skill_sources::sync_identities(&home) { eprintln!("Skill identity sync: {error}"); }
                 if let Err(error) = super::agent_installs::tick(&home, &adapters) { eprintln!("Agent install queue: {error}"); }
                 if let Err(error) = super::extension_installs::tick(&home, &adapters, &store) { eprintln!("Extension sync: {error}"); }
                 if let Err(error) = execute(&home, &adapters, &store, Request::Tick) {
