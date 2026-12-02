@@ -46,10 +46,14 @@ export function Modal({
   return createPortal(
     <div
       className={backdropClassName}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && closeOnBackdropClick && !busy)
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget && e.button === 0 && closeOnBackdropClick && !busy) {
+          e.preventDefault();
           onClose();
+        }
       }}
+      onClick={(e) => e.stopPropagation()}
     >
       <div
         ref={dlgRef}
