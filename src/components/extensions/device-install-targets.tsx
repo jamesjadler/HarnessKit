@@ -89,7 +89,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             {!installers.length && <option value="">No supported installer detected</option>}
             {installers.map(a => <option key={a} value={a}>{a}</option>)}
           </select></label>
-          <p className="text-xs text-muted-foreground">Place a one-time request in this agent’s startup instructions on the target device. Open a new session there and ask it to complete the queued installation. The agent will remove the request after its attempt.</p>
+          <p className="text-xs text-muted-foreground">Place a one-time request in this agent’s startup instructions on the target device. Open a new session there. The agent will ask once whether now is a good time. Declining leaves the request queued; after an agreed attempt, the agent removes it.</p>
           <button type="button" className="rounded border border-border px-3 py-2 text-xs disabled:opacity-40" disabled={busy || queuePending || !source || !chosenInstaller || !selectedAgents.length} onClick={async () => {
             if (!source) return;
             setBusy(true);setError("");
@@ -113,7 +113,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
           </>}
         </>}
         {queued.map(job => <div key={job.id} className="space-y-2 rounded border border-border p-3 text-xs">
-          {job.status === "queued" && <div role="status" className="space-y-2"><p className="font-semibold">Installation queued on {destination.machine}.</p><p>On that device, open a new {job.installer} session and send: “Complete my queued HarnessKit MCP installation.”</p><p>The agent will attempt installation and remove its startup request afterward. Return here and refresh the status. If cleanup is blocked, use Cancel request to remove it.</p></div>}
+          {job.status === "queued" && <div role="status" className="space-y-2"><p className="font-semibold">Installation queued on {destination.machine}.</p><p>On that device, open a new {job.installer} session and send a message. The agent will ask once this session whether now is a good time to install.</p><p>Say yes to start an attempt, or not now to leave it queued for another session. After an agreed attempt, the agent removes the startup request. Return here and refresh the status. If cleanup is blocked, use Cancel request to remove it.</p></div>}
           <p>Agent install: {job.status} · {job.installer} → {job.agents.join(", ")}</p>
           {job.outcome && <p>{job.outcome}</p>}
           {job.status === "claimed" && <p>This request has been claimed. Retry only after its agent session has stopped; cancellation does not stop work already running.</p>}
