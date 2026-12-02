@@ -126,6 +126,7 @@ export interface EnvironmentOverview {
       status: string;
       error: string | null;
     }[];
+    skill_identity_sources?: Record<string, string>;
     version: number;
     generation: number;
     environments: ManagedEnvironment[];

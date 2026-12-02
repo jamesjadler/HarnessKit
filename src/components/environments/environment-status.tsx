@@ -40,6 +40,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
               ? "off"
               : "synced";
         const label = `${e?.machine} / ${e?.name} · ${state === "off" ? "Sync off by choice" : state === "error" ? members.find((m) => m.error)?.error : state === "attention" ? decision?.status === "change" ? "Update queued" : decision?.status === "identity_decision" ? "Skill identity needs confirmation" : decision?.status === "removal_decision" ? "Removal needs confirmation" : "Sync conflict" : "Synced"}`;
+        if (decision?.status === "identity_decision") return <Link key={id} to={`/notifications?skill=${skill.id}`} onClick={event => event.stopPropagation()} aria-label={`${label} · Resolve identity`} title={`${label} · Click to supply source or ID`} className="inline-flex text-warning"><EnvironmentOsIcon os={e?.os} /></Link>;
         return (
           <span
             key={id}

@@ -10,7 +10,7 @@ import type { GroupedExtension } from "@/lib/types";
 
 export function DeviceInstallTargets({group, detailed = false}: {group: GroupedExtension; detailed?: boolean}) {
   const data = useEnvironmentStore(s => s.data);
-  const {deployments, agentJobs, loaded, error: inventoryError, refresh, command} = useDeviceInstallStore();
+  const {deployments, agentJobs, presence, loaded, error: inventoryError, refresh, command} = useDeviceInstallStore();
   const [mode, setMode] = useState<"queue" | "direct">(group.kind === "mcp" ? "queue" : "direct");
   const [target, setTarget] = useState("");
   const [agent, setAgent] = useState("");
@@ -35,7 +35,9 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
   const installers: string[] = agents.filter(a => a === "codex" || a === "claude");
   const chosenInstaller = installers.includes(installer) ? installer : installers.includes(chosenAgent) ? chosenAgent : installers[0] ?? "";
   const queued = agentJobs.filter(j => j.environment === target && group.instances.some(i => i.id === j.extension_id));
-  const configured = queued.some(j => j.status === "configured");
+  const targetPresence = presence.find(p => p.environment === target);
+  const globalCopies = targetPresence?.entries.filter(p => p.kind === group.kind && p.name === group.name) ?? [];
+  const configured = queued.some(j => j.status === "configured") || globalCopies.length > 0;
   const queuePending = queued.some(j => j.status === "queued" || j.status === "claimed");
   useEffect(() => source ? subscribeDeviceInstallPolling() : undefined, [source?.id]);
   useEffect(() => { if (source) void refresh(); }, [data, source?.id, refresh]);
@@ -56,9 +58,11 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
     {envs.filter(e => group.instances.some(i => (i.environment_id ?? "local") === e.id) || e.connection?.type === "peer").map(e => {
       const record = installed.find(d => d.environment === e.id);
       const job = agentJobs.find(j => j.environment === e.id && j.status === "configured" && group.instances.some(i => i.id === j.extension_id));
-      const present = !!job || !!record?.accepted || group.instances.some(i => (i.environment_id ?? "local") === e.id);
-      const label = `${e.machine} / ${e.name} · ${record?.error ? record.error : present ? record ? record.keep_synced ? "Installed · keep synchronized" : "Installed · independent copy" : job ? "Installed · synchronization not verified" : "Installed" : record ? `Installation ${record.status}` : loaded ? "Not installed · click to check installation" : "Checking installation status"}`;
-      return <button type="button" key={e.id} aria-label={label} title={label} disabled={!source || (present && !record && !job) || !loaded}
+      const snapshot = presence.find(p => p.environment === e.id);
+      const copies = snapshot?.entries.filter(p => p.kind === group.kind && p.name === group.name) ?? [];
+      const present = copies.length > 0 || !!job || !!record?.accepted || group.instances.some(i => (i.environment_id ?? "local") === e.id);
+      const label = `${e.machine} / ${e.name} · ${record?.error ? record.error : present ? record ? record.keep_synced ? "Installed · keep synchronized" : "Installed · independent copy" : copies.length ? `Installed globally · ${copies.map(p => p.agent + (p.enabled ? "" : " (disabled)")).join(", ")} · synchronization not verified` : job ? "Installed · synchronization not verified" : "Installed" : record ? `Installation ${record.status}` : loaded ? snapshot && !snapshot.error ? "Not installed · click to check installation" : "Installation unknown · click to refresh" : "Checking installation status"}`;
+      return <button type="button" key={e.id} aria-label={label} title={label} disabled={!source || (present && !record && !job && !copies.length) || !loaded}
         className={`${detailed ? "mr-2 inline-flex items-center gap-2 rounded border border-border px-2 py-1 text-xs" : "inline-flex"} ${record?.error ? "text-warning" : present ? "text-[var(--trust-safe)]" : "text-muted-foreground opacity-45 hover:opacity-100"}`}
         onClick={() => open(e.id)}><EnvironmentOsIcon os={e.os} />{detailed && `${e.machine} / ${e.name}`}</button>;
     })}
@@ -67,6 +71,8 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
       <div className="min-h-0 space-y-4 overflow-y-auto p-5">
         <h2 className="text-lg font-semibold">{deployment?.accepted || configured ? "Installed on" : "Install on"} {destination.machine} / {destination.name}</h2>
         <p className="text-sm">{group.name} · {group.kind}</p>
+        {globalCopies.length > 0 && <p role="status" className="text-sm text-[var(--trust-safe)]">Already installed globally in {globalCopies.map(p => p.agent + (p.enabled ? "" : " (disabled)")).join(", ")}. Synchronization has not been verified.</p>}
+        {targetPresence?.error && <p role="status" className="text-xs text-muted-foreground">Installation status unavailable. Refresh when the target device is reachable.</p>}
         {deployment ? <>
           <p className="text-xs text-muted-foreground">{deployment.agent} · {deployment.status}</p>
           {deployment.error && <p role="alert" className="text-xs text-warning">{deployment.error}</p>}

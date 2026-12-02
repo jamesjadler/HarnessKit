@@ -11,7 +11,7 @@ const group = {name:"example",kind:"mcp",instances:[{id:"source",environment_id:
 const command = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();command.mockResolvedValue(undefined);
-  useDeviceInstallStore.setState({agentJobs:[],deployments:[],loaded:true,loading:false,error:null,refresh:vi.fn(),command});
+  useDeviceInstallStore.setState({presence:[{environment:"remote",entries:[],error:null}],agentJobs:[],deployments:[],loaded:true,loading:false,error:null,refresh:vi.fn(),command});
   useEnvironmentStore.setState({data:{registry:{environments:[{id:"local",machine:"Desktop",name:"Windows",os:"windows"},{id:"remote",machine:"Laptop",name:"macOS",os:"macos",connection:{type:"peer"}}],catalog:[{environment:"remote",name:"codex",enabled:true,detected:true,home_enabled:true}]}} as EnvironmentOverview});
   vi.mocked(transport).mockResolvedValue({supported:true,warnings:[],requires_command_override:false});
 });
@@ -119,4 +119,19 @@ it("refreshes the extension icon when queued configuration is detected without c
     expect(icon).toBeEnabled();
     expect(icon.className).toContain("trust-safe");
   } finally { view.unmount(); vi.useRealTimers(); }
+});
+
+it.each(["mcp", "plugin"] as const)("uses target global inventory for an existing %s without a deployment record", kind => {
+  useDeviceInstallStore.setState({presence:[{environment:"remote",entries:[{name:"example",kind,agent:"codex",enabled:true}],error:null}]});
+  render(<DeviceInstallTargets group={{...group,kind}} />);
+  const icon=screen.getByRole("button",{name:/Laptop.*Installed globally · codex/});
+  expect(icon.className).toContain("trust-safe");
+  fireEvent.click(icon);
+  expect(screen.getByText(/Already installed globally in codex/)).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"Queue install for next agent session"})).not.toBeInTheDocument();
+});
+it("does not report an unreachable target as uninstalled", () => {
+  useDeviceInstallStore.setState({presence:[{environment:"remote",entries:[],error:"offline"}]});
+  render(<DeviceInstallTargets group={group} />);
+  expect(screen.getByRole("button",{name:/Laptop.*Installation unknown/})).toBeInTheDocument();
 });

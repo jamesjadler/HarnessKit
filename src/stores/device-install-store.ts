@@ -21,7 +21,13 @@ export interface AgentInstallJob {
   id: string; extension_id: string; environment: string | null; installer: string;
   agents: string[]; status: string; outcome: string | null;
 }
+export interface ExtensionPresence {
+  environment: string;
+  entries: {name:string; kind:string; agent:string; enabled:boolean}[];
+  error: string | null;
+}
 interface State {
+  presence: ExtensionPresence[];
   agentJobs: AgentInstallJob[];
   deployments: DeviceDeployment[];
   loading: boolean;
@@ -31,19 +37,19 @@ interface State {
   command: (req: Record<string, unknown>) => Promise<void>;
 }
 export const useDeviceInstallStore = create<State>((set, get) => ({
-  agentJobs: [], deployments: [], loading: false, loaded: false, error: null,
+  presence: [], agentJobs: [], deployments: [], loading: false, loaded: false, error: null,
   async refresh() {
     if (get().loading) return;
     set({loading:true});
     try {
-      const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]}>("extension_device_install", {req:{action:"queue_list"}});
-      set({deployments:result.deployments, ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
+      const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]; presence?: ExtensionPresence[]}>("extension_device_install", {req:{action:"queue_list"}});
+      set({deployments:result.deployments, ...(result.presence ? {presence:result.presence} : {}), ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
     } catch (e) { set({error:parseError(e).message}); }
     finally { set({loading:false}); }
   },
   async command(req) {
-    const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]}>("extension_device_install", {req});
-    set({deployments:result.deployments, ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
+    const result = await transport<{deployments: DeviceDeployment[]; agent_jobs?: AgentInstallJob[]; presence?: ExtensionPresence[]}>("extension_device_install", {req});
+    set({deployments:result.deployments, ...(result.presence ? {presence:result.presence} : {}), ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
   },
 }));
 

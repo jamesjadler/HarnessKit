@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { EnvironmentOverview } from "@/lib/environments";
@@ -93,4 +93,13 @@ it("does not raise notifications for inaccessible paths the user disabled", () =
   expect(
     screen.getByText("No changes require your attention."),
   ).toBeInTheDocument();
+});
+
+it("lets the user supply a source when confirming skill identity", async () => {
+  const command=vi.fn().mockResolvedValue(undefined);
+  useEnvironmentStore.setState({command,data:{...data,registry:{...data.registry,skills:[{id:"skill",name:"Example",scope:"global",original:null,stopped:false,members:[],revisions:[]}]},statuses:[{id:"skill",decision:{status:"identity_decision"}}]} as unknown as typeof data});
+  render(<MemoryRouter><NotificationsPage /></MemoryRouter>);
+  fireEvent.change(screen.getByRole("textbox",{name:"Source URL or canonical skill ID"}),{target:{value:"publisher/example"}});
+  fireEvent.click(screen.getByRole("button",{name:"Save identity and confirm"}));
+  await waitFor(() => expect(command).toHaveBeenCalledWith({action:"confirm_identity",skill:"skill",source:"publisher/example"}));
 });

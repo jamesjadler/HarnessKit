@@ -106,6 +106,7 @@ pub enum Request {
     },
     ConfirmIdentity {
         skill: String,
+        source: Option<String>,
     },
     Participation {
         skill: String,
@@ -709,12 +710,17 @@ pub fn execute(
             number,
             variant,
         } => coordinator.revision_action(&skill, &member, number, variant.as_deref())?,
-        Request::ConfirmIdentity { skill } => coordinator.transaction(|r| {
+        Request::ConfirmIdentity { skill, source } => coordinator.transaction(|r| {
+            let source = source.map(|s| s.trim().to_owned());
+            if source.as_ref().is_some_and(|s| s.is_empty() || s.len() > 2048 || s.chars().any(char::is_control)) {
+                return Err(HkError::Validation("Supply a nonempty source URL or canonical skill ID (up to 2048 characters)".into()));
+            }
             r.skills
                 .iter_mut()
                 .find(|s| s.id == skill)
                 .ok_or_else(|| HkError::NotFound("Skill".into()))?
                 .identity_confirmed = true;
+            if let Some(source) = source { r.skill_identity_sources.insert(skill, source); }
             Ok(())
         })?,
         Request::Overview => {}

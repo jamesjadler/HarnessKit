@@ -144,9 +144,9 @@ pub fn execute(
             }
         }
     }
-    c.transaction(|r| {
-        Ok(json!({"deployments":r.extension_deployments,"agent_jobs":r.agent_installs}))
-    })
+    let registry = c.transaction(|r| Ok(r.clone()))?;
+    let presence = super::extension_presence::collect(home, &registry);
+    Ok(json!({"deployments":registry.extension_deployments,"agent_jobs":registry.agent_installs,"presence":presence}))
 }
 
 pub(super) fn receive(

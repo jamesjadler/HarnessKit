@@ -42,6 +42,8 @@ function ReviewSkill({
     [third, setThird] = useState(""),
     [file, setFile] = useState("SKILL.md"),
     [ignored, setIgnored] = useState<string | null>(null);
+  const [identitySource, setIdentitySource] = useState(data?.registry.skill_identity_sources?.[skill.id] ?? "");
+  const [identityError, setIdentityError] = useState("");
   const [variantName, setVariantName] = useState("");
   const [dirty, setDirty] = useState(false);
   const discard = () =>
@@ -180,17 +182,16 @@ function ReviewSkill({
             These installations share a folder name, but their common origin is
             unverified. Review paths and contents before linking them.
           </p>
-          <button
-            className={button}
-            disabled={busy}
-            onClick={() =>
-              command({ action: "confirm_identity", skill: skill.id }).catch(
-                () => {},
-              )
-            }
-          >
-            Treat these as the same skill
-          </button>
+          <label className="mt-3 block">Source URL or canonical skill ID
+            <input aria-label="Source URL or canonical skill ID" value={identitySource} onChange={e => setIdentitySource(e.target.value)} placeholder="https://github.com/owner/repository or publisher/skill" className="my-2 block w-full rounded border border-border bg-background p-2" disabled={busy} />
+          </label>
+          <p className="mb-2">Saving confirms these copies are the same skill and allows normal synchronization. Review the copies before confirming.</p>
+          <button className={button} disabled={busy || !identitySource.trim()} onClick={async () => {
+            setIdentityError("");
+            try { await command({action:"confirm_identity",skill:skill.id,source:identitySource.trim()}); }
+            catch { setIdentityError("Could not save the skill identity. Please try again."); }
+          }}>Save identity and confirm</button>
+          {identityError && <p role="alert" className="mt-2 text-destructive">{identityError}</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-2">

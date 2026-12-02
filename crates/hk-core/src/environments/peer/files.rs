@@ -112,6 +112,11 @@ pub(super) fn execute(
             .find(|p| !p.disabled && !p.paused && same(&p.root, root))
     };
     let action = string(req, "action")?;
+    if action == "extension_presence" {
+        if !matches!(e.connection, Connection::Local) { return Err(invalid("Global installation inventory requires the native device environment")); }
+        let allowed: Vec<&dyn AgentAdapter> = adapters.iter().filter(|a| catalog.iter().any(|c| c.name == a.name() && c.project.is_none() && same(&c.home, &a.base_dir().to_string_lossy()))).map(|a|a.as_ref()).collect();
+        return environments::extension_presence::response(&allowed);
+    }
     if action.starts_with("agent_install_") {
         if !matches!(e.connection, Connection::Local) { return Err(invalid("Queue installs on the native device environment")); }
         let job = &req["job"];
