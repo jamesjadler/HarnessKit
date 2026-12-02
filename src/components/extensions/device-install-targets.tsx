@@ -34,10 +34,11 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
   const installers: string[] = agents.filter(a => a === "codex" || a === "claude");
   const chosenInstaller = installers.includes(installer) ? installer : installers.includes(chosenAgent) ? chosenAgent : installers[0] ?? "";
   const queued = agentJobs.filter(j => j.environment === target && group.instances.some(i => i.id === j.extension_id));
+  const queuePending = queued.some(j => j.status === "queued" || j.status === "claimed");
   useEffect(() => { if (source) void refresh(); }, [data, source?.id, refresh]);
   useEffect(() => {
-    setPreview(null); setError("");
-    if (!target || !source || !chosenAgent || deployment) return;
+    setPreview(null); setError(""); setChecking(false);
+    if (!target || !source || !chosenAgent || deployment || queuePending) return;
     let active = true;
     setChecking(true);
     Promise.all(selectedAgents.map(a => transport<InstallPreview>("extension_device_install", {req:{action:"preview",extension_id:source.id,environment:target,agent:a,command_override:override || undefined}})))
@@ -45,7 +46,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
       .catch(e => { if (active) setError(parseError(e).message); })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [target, source?.id, selectionKey, override, deployment?.id]);
+  }, [target, source?.id, selectionKey, override, deployment?.id, queuePending]);
   const open = (id: string) => {setTarget(id);setAgent("");setInstaller("");setKeepSynced(true);setOverride("");setError("");void refresh();};
   return <span className={detailed ? "block space-y-2" : "inline-flex gap-2"} onClick={e => e.stopPropagation()}>
     {detailed && <span className="block text-xs font-semibold uppercase text-muted-foreground">Install on device</span>}
@@ -88,14 +89,15 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             {!installers.length && <option value="">No supported installer detected</option>}
             {installers.map(a => <option key={a} value={a}>{a}</option>)}
           </select></label>
-          <p className="text-xs text-muted-foreground">Queue a request for the next new session of this agent. It will locate or install the MCP and configure the target agents selected above. The request may be handled on the session’s first user turn. Its normal permissions apply. This is a one-time installation, separate from Keep synchronized.</p>
-          <button type="button" className="rounded border border-border px-3 py-2 text-xs disabled:opacity-40" disabled={busy || !source || !chosenInstaller || !selectedAgents.length} onClick={async () => {
+          <p className="text-xs text-muted-foreground">Place a one-time request in this agent’s startup instructions on the target device. Open a new session there and ask it to complete the queued installation. The agent will remove the request after its attempt.</p>
+          <button type="button" className="rounded border border-border px-3 py-2 text-xs disabled:opacity-40" disabled={busy || queuePending || !source || !chosenInstaller || !selectedAgents.length} onClick={async () => {
             if (!source) return;
             setBusy(true);setError("");
             try {await command({action:"queue",extension_id:source.id,environment:target,installer:chosenInstaller,agents:selectedAgents});}
             catch(e){setError(parseError(e).message);} finally{setBusy(false);}
           }}>Queue install for next agent session</button>
         </div>}
+          {!queuePending && <>
           {group.kind === "mcp" && <label className="block text-sm">Executable on target (if different)<input aria-label="Executable on target" value={override} onChange={e => setOverride(e.target.value)} disabled={busy} placeholder="Use the destination machine’s executable path" className="mt-1 block w-full rounded border border-border bg-background p-2 text-xs" /></label>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keepSynced} onChange={e => setKeepSynced(e.target.checked)} disabled={busy} />Keep synchronized</label>
           <p className="text-xs text-muted-foreground">Future source changes update this copy. Conflicting destination changes need attention; they won’t be silently overwritten.</p>
@@ -108,13 +110,15 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             try {for (const a of selectedAgents) await command({action:"install",extension_id:source.id,environment:target,agent:a,keep_synced:keepSynced,command_override:override || undefined});}
             catch (e) {setError(parseError(e).message);} finally {setBusy(false);}
           }}>{busy ? "Installing…" : "Install on target"}</button>
+          </>}
         </>}
         {queued.map(job => <div key={job.id} className="space-y-2 rounded border border-border p-3 text-xs">
+          {job.status === "queued" && <div role="status" className="space-y-2"><p className="font-semibold">Installation queued on {destination.machine}.</p><p>On that device, open a new {job.installer} session and send: “Complete my queued HarnessKit MCP installation.”</p><p>The agent will attempt installation and remove its startup request afterward. Return here and refresh the status. If cleanup is blocked, use Cancel request to remove it.</p></div>}
           <p>Agent install: {job.status} · {job.installer} → {job.agents.join(", ")}</p>
           {job.outcome && <p>{job.outcome}</p>}
           {job.status === "claimed" && <p>This request has been claimed. Retry only after its agent session has stopped; cancellation does not stop work already running.</p>}
           <button type="button" disabled={busy} onClick={() => void refresh()}>Refresh request status</button>
-          {["failed","claimed","cancelled"].includes(job.status) && <button type="button" disabled={busy} className="ml-3" onClick={async () => {
+          {["failed","claimed","cancelled","attempted"].includes(job.status) && <button type="button" disabled={busy} className="ml-3" onClick={async () => {
             setBusy(true);setError("");try{await command({action:"queue_retry",id:job.id});}catch(e){setError(parseError(e).message);}finally{setBusy(false);}
           }}>Retry request</button>}
           {["queued","claimed"].includes(job.status) && <button type="button" disabled={busy} className="ml-3" onClick={async () => {
