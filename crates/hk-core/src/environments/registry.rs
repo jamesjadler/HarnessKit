@@ -891,6 +891,13 @@ pub fn decision(r: &Registry, s: &Skill) -> Decision {
     {
         return Decision::IdentityDecision;
     }
+    // Keep full fingerprints for optimistic writes/history. Reconciliation uses
+    // portable folder content, excluding machine-local modes and absolute roots.
+    let content_ids: std::collections::BTreeMap<_, _> = s.revisions.iter()
+        .filter_map(|revision| revision.snapshot.as_ref())
+        .map(|folder| (folder.fingerprint.as_str(), super::digest(&serde_json::to_vec(&(&folder.files, &folder.directories)).expect("snapshot serializes"))))
+        .collect();
+    let portable = |fingerprint: &Option<String>| fingerprint.as_ref().map(|value| content_ids.get(value.as_str()).cloned().unwrap_or_else(|| value.clone()));
     let observations = s
         .members
         .iter()
@@ -899,8 +906,8 @@ pub fn decision(r: &Registry, s: &Skill) -> Decision {
             available: m.error.is_none(),
             paused: paused(r, m),
             excluded: m.excluded,
-            current: m.fingerprint.clone(),
-            previous: m.previous.clone(),
+            current: portable(&m.fingerprint),
+            previous: portable(&m.previous),
         })
         .collect::<Vec<_>>();
     let partitions: Vec<Vec<Observation>> = if r.preferences.policy == "like" {
@@ -1034,6 +1041,33 @@ mod tests {
         c.refresh().unwrap();
         (t, c)
     }
+    #[test]
+    fn sync_ignores_permissions_and_absolute_roots_but_detects_content_changes() {
+        let (_temp, c) = setup();
+        c.transaction(|r| {
+            let skill = &mut r.skills[0];
+            let original = skill.revisions.iter().find_map(|v| v.snapshot.clone()).unwrap();
+            for (index, member) in skill.members.iter_mut().enumerate() {
+                let mode = if index == 0 { 0o644 } else { 0o755 };
+                let snapshot = Folder::with_metadata(original.files.clone(), original.files.keys().map(|path| (path.clone(), mode)).collect(), original.directories.clone());
+                member.path = if index == 0 { "C:/skills/review" } else { "/home/example/.codex/skills/review" }.into();
+                member.fingerprint = Some(snapshot.fingerprint.clone());
+                member.previous = Some(original.fingerprint.clone());
+                skill.revisions.push(Revision { path: Some(member.path.clone()), number: index + 10, environment: member.environment.clone(), captured_at: "now".into(), snapshot: Some(snapshot) });
+            }
+            assert_eq!(decision(r, &r.skills[0]), Decision::Synced);
+            let skill = &mut r.skills[0];
+            // A real file change on both sides must still conflict.
+            for (index, member) in skill.members.iter_mut().enumerate() {
+                let snapshot = Folder::new(std::collections::BTreeMap::from([("SKILL.md".into(), format!("edit {index}").into_bytes())]));
+                member.fingerprint = Some(snapshot.fingerprint.clone());
+                skill.revisions.push(Revision { path: Some(member.path.clone()), number: index + 20, environment: member.environment.clone(), captured_at: "now".into(), snapshot: Some(snapshot) });
+            }
+            assert_eq!(decision(r, &r.skills[0]), Decision::Conflict);
+            Ok(())
+        }).unwrap();
+    }
+
     #[test]
     fn mapped_provider_starts_paused_and_refresh_preserves_resume() {
         let (t, c) = setup();

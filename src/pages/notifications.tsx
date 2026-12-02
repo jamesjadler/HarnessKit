@@ -197,16 +197,15 @@ function ReviewSkill({
         </div>
       )}
       {decision.status === "conflict" && <div className="rounded border border-warning/30 p-3 text-xs">
-        <p>Conflict compares the whole folder across all participating copies. The diff below compares only the selected file and copies.</p>
+        <p>Conflict compares file contents and folder structure across participating copies. Local permissions and absolute installation paths are ignored. The diff below compares only the selected file and copies.</p>
         <ul className="mt-2 space-y-1">{availableMembers.filter(m => !m.excluded && m.id !== availableMembers[0]?.id).map(member => {
           const base = snapshotFor(skill, availableMembers[0]);
           const current = snapshotFor(skill, member);
           if (!base || !current) return <li key={member.id}>{name(member)}: snapshot unavailable</li>;
           const files = [...new Set([...Object.keys(base.files), ...Object.keys(current.files)])];
           const changed = files.filter(file => JSON.stringify(base.files[file]) !== JSON.stringify(current.files[file]));
-          const modes = files.filter(file => base.modes?.[file] !== current.modes?.[file]);
           const directories = JSON.stringify(base.directories ?? []) !== JSON.stringify(current.directories ?? []);
-          return <li key={member.id}>{name(member)} compared with {name(availableMembers[0])}: {changed.length ? `different files: ${changed.join(", ")}` : "file contents match"}{modes.length ? `; permissions differ: ${modes.join(", ")}` : ""}{directories ? "; folder structure differs" : ""}</li>;
+          return <li key={member.id}>{name(member)} compared with {name(availableMembers[0])}: {changed.length ? `different files: ${changed.join(", ")}` : "file contents match"}{directories ? "; folder structure differs" : ""}</li>;
         })}</ul>
       </div>}
       <div className="flex flex-wrap gap-2">
