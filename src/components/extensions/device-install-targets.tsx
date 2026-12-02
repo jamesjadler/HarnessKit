@@ -83,19 +83,6 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             {agents.map(a => <option key={a} value={a}>{a}</option>)}
           </select></label>
           <p className="text-xs text-muted-foreground">Installs into the target agent’s global configuration.</p>
-          {group.kind === "mcp" && <label className="block text-sm">Executable on target (if different)<input aria-label="Executable on target" value={override} onChange={e => setOverride(e.target.value)} disabled={busy} placeholder="Use the destination machine’s executable path" className="mt-1 block w-full rounded border border-border bg-background p-2 text-xs" /></label>}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keepSynced} onChange={e => setKeepSynced(e.target.checked)} disabled={busy} />Keep synchronized</label>
-          <p className="text-xs text-muted-foreground">Future source changes update this copy. Conflicting destination changes need attention; they won’t be silently overwritten.</p>
-          {checking && <p role="status" className="flex items-center gap-2 text-xs"><Loader2 size={14} className="animate-spin" />Checking destination…</p>}
-          {preview?.reason && <p className="text-xs text-warning">{preview.reason}</p>}
-          {preview?.warnings.map(w => <p key={w} className="text-xs text-warning">{w}</p>)}
-          <button type="button" disabled={busy || checking || !preview?.supported || !chosenAgent || (preview.requires_command_override && !override.trim())} className="rounded bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-40" onClick={async () => {
-            if (!source) return;
-            setBusy(true);setError("");
-            try {for (const a of selectedAgents) await command({action:"install",extension_id:source.id,environment:target,agent:a,keep_synced:keepSynced,command_override:override || undefined});}
-            catch (e) {setError(parseError(e).message);} finally {setBusy(false);}
-          }}>{busy ? "Installing…" : "Install on target"}</button>
-        </>}
         {!deployment && group.kind === "mcp" && <div className="space-y-2 border-t border-border pt-3">
           <label className="block text-sm">Agent performing installation<select aria-label="Agent performing installation" className="mt-1 block w-full rounded border border-border bg-background p-2" value={chosenInstaller} disabled={busy} onChange={e => setInstaller(e.target.value)}>
             {!installers.length && <option value="">No supported installer detected</option>}
@@ -109,6 +96,19 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             catch(e){setError(parseError(e).message);} finally{setBusy(false);}
           }}>Queue install for next agent session</button>
         </div>}
+          {group.kind === "mcp" && <label className="block text-sm">Executable on target (if different)<input aria-label="Executable on target" value={override} onChange={e => setOverride(e.target.value)} disabled={busy} placeholder="Use the destination machine’s executable path" className="mt-1 block w-full rounded border border-border bg-background p-2 text-xs" /></label>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keepSynced} onChange={e => setKeepSynced(e.target.checked)} disabled={busy} />Keep synchronized</label>
+          <p className="text-xs text-muted-foreground">Future source changes update this copy. Conflicting destination changes need attention; they won’t be silently overwritten.</p>
+          {checking && <p role="status" className="flex items-center gap-2 text-xs"><Loader2 size={14} className="animate-spin" />Checking destination…</p>}
+          {preview?.reason && <p className="text-xs text-warning">{preview.reason}</p>}
+          {preview?.warnings.map(w => <p key={w} className="text-xs text-warning">{w}</p>)}
+          <button type="button" disabled={busy || checking || !preview?.supported || !chosenAgent || (preview.requires_command_override && !override.trim())} className="rounded bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-40" onClick={async () => {
+            if (!source) return;
+            setBusy(true);setError("");
+            try {for (const a of selectedAgents) await command({action:"install",extension_id:source.id,environment:target,agent:a,keep_synced:keepSynced,command_override:override || undefined});}
+            catch (e) {setError(parseError(e).message);} finally {setBusy(false);}
+          }}>{busy ? "Installing…" : "Install on target"}</button>
+        </>}
         {queued.map(job => <div key={job.id} className="space-y-2 rounded border border-border p-3 text-xs">
           <p>Agent install: {job.status} · {job.installer} → {job.agents.join(", ")}</p>
           {job.outcome && <p>{job.outcome}</p>}
