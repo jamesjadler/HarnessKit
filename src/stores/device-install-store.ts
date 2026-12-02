@@ -46,3 +46,18 @@ export const useDeviceInstallStore = create<State>((set, get) => ({
     set({deployments:result.deployments, ...(result.agent_jobs ? {agentJobs:result.agent_jobs} : {}), loaded:true, error:null});
   },
 }));
+
+// One refresh timer shared by all visible extension rows.
+let pollingUsers = 0;
+let pollingTimer: ReturnType<typeof setInterval> | undefined;
+export function subscribeDeviceInstallPolling() {
+  if (++pollingUsers === 1) {
+    pollingTimer = setInterval(() => { void useDeviceInstallStore.getState().refresh(); }, 15000);
+  }
+  return () => {
+    if (--pollingUsers === 0 && pollingTimer !== undefined) {
+      clearInterval(pollingTimer);
+      pollingTimer = undefined;
+    }
+  };
+}
