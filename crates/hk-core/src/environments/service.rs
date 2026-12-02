@@ -971,6 +971,11 @@ pub fn execute(
 /// Keeps the coordinator alive independently of the UI. The owning process must stay running.
 pub fn start(home: std::path::PathBuf, adapters: std::sync::Arc<Vec<Box<dyn AgentAdapter>>>) {
     super::peer::start(home.clone(), adapters.clone());
+    let source_home = home.clone();
+    std::thread::spawn(move || {
+        let c = Coordinator::new(source_home.join(".harnesskit/environments"));
+        if let Err(error) = super::skill_sources::backfill(&c) { eprintln!("Saved skill source lookup: {error}"); }
+    });
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(std::time::Duration::from_secs(30));

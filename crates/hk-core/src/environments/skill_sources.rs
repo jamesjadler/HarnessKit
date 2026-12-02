@@ -152,6 +152,35 @@ fn checkout(url: &str) -> Result<(tempfile::TempDir, std::path::PathBuf, String)
     std::fs::remove_dir_all(repo.join(".git"))?;
     Ok((temp, root, base))
 }
+fn unindexed_sources(r: &Registry) -> Vec<String> {
+    r.skill_identity_sources.values().chain(r.recent_skill_sources.iter())
+        .filter(|url| url.starts_with("https://github.com/") && !r.skill_source_index.iter().any(|entry| entry.url == **url || entry.url.starts_with(&format!("{}/", url.trim_end_matches('/')))))
+        .cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+}
+// Older versions saved identity URLs without building a repository index.
+// Fetch them outside the registry lock; failure preserves the saved identity.
+pub fn backfill(c: &Coordinator) -> Result<(), HkError> {
+    let sources = unindexed_sources(&c.overview()?.registry);
+    for source in sources {
+        let loaded = (|| {
+            let (_temp, root, base) = checkout(source.trim_end_matches('/'))?;
+            index(&root, &base)
+        })();
+        match loaded {
+            Ok(entries) => c.transaction(|r| {
+                for entry in entries {
+                    r.skill_source_index.retain(|old| old.url != entry.url);
+                    r.skill_source_index.push(entry);
+                }
+                if !r.recent_skill_sources.contains(&source) { r.recent_skill_sources.insert(0, source.clone()); r.recent_skill_sources.truncate(20); }
+                apply_cached(r);
+                Ok(())
+            })?,
+            Err(error) => eprintln!("Saved skill source lookup: {error}"),
+        }
+    }
+    Ok(())
+}
 pub fn confirm(c: &Coordinator, id: &str, source: Option<String>) -> Result<(), HkError> {
     let source = source.map(|s| s.trim().trim_end_matches('/').to_owned());
     if source
@@ -195,6 +224,16 @@ pub fn confirm(c: &Coordinator, id: &str, source: Option<String>) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_parent_urls_are_backfilled_once_and_deduplicated() {
+        let mut r = Registry::default();
+        let root = "https://github.com/owner/repo/tree/main/skills".to_string();
+        r.skill_identity_sources.insert("one".into(), root.clone());
+        r.skill_identity_sources.insert("two".into(), root.clone());
+        assert_eq!(unindexed_sources(&r), vec![root.clone()]);
+        r.skill_source_index.push(Candidate { name: "one".into(), folder: "one".into(), url: format!("{root}/one"), content: "digest".into() });
+        assert!(unindexed_sources(&r).is_empty());
+    }
     #[test]
     fn indexes_nested_skills_without_installing_or_collapsing_duplicate_names() {
         let temp = tempfile::tempdir().unwrap();
