@@ -34,11 +34,12 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
   const installers: string[] = agents.filter(a => a === "codex" || a === "claude");
   const chosenInstaller = installers.includes(installer) ? installer : installers.includes(chosenAgent) ? chosenAgent : installers[0] ?? "";
   const queued = agentJobs.filter(j => j.environment === target && group.instances.some(i => i.id === j.extension_id));
+  const agentInstallFlow = queued.some(j => j.status !== "cancelled");
   const queuePending = queued.some(j => j.status === "queued" || j.status === "claimed");
   useEffect(() => { if (source) void refresh(); }, [data, source?.id, refresh]);
   useEffect(() => {
     setPreview(null); setError(""); setChecking(false);
-    if (!target || !source || !chosenAgent || deployment || queuePending) return;
+    if (!target || !source || !chosenAgent || deployment || agentInstallFlow) return;
     let active = true;
     setChecking(true);
     Promise.all(selectedAgents.map(a => transport<InstallPreview>("extension_device_install", {req:{action:"preview",extension_id:source.id,environment:target,agent:a,command_override:override || undefined}})))
@@ -46,7 +47,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
       .catch(e => { if (active) setError(parseError(e).message); })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [target, source?.id, selectionKey, override, deployment?.id, queuePending]);
+  }, [target, source?.id, selectionKey, override, deployment?.id, agentInstallFlow]);
   const open = (id: string) => {setTarget(id);setAgent("");setInstaller("");setKeepSynced(true);setOverride("");setError("");void refresh();};
   return <span className={detailed ? "block space-y-2" : "inline-flex gap-2"} onClick={e => e.stopPropagation()}>
     {detailed && <span className="block text-xs font-semibold uppercase text-muted-foreground">Install on device</span>}
@@ -97,7 +98,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
             catch(e){setError(parseError(e).message);} finally{setBusy(false);}
           }}>Queue install for next agent session</button>
         </div>}
-          {!queuePending && <>
+          {!agentInstallFlow && <>
           {group.kind === "mcp" && <label className="block text-sm">Executable on target (if different)<input aria-label="Executable on target" value={override} onChange={e => setOverride(e.target.value)} disabled={busy} placeholder="Use the destination machine’s executable path" className="mt-1 block w-full rounded border border-border bg-background p-2 text-xs" /></label>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keepSynced} onChange={e => setKeepSynced(e.target.checked)} disabled={busy} />Keep synchronized</label>
           <p className="text-xs text-muted-foreground">Future source changes update this copy. Conflicting destination changes need attention; they won’t be silently overwritten.</p>

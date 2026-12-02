@@ -80,3 +80,13 @@ it("shows client instructions and hides direct-install warnings for a queued req
   expect(screen.queryByRole("checkbox",{name:"Keep synchronized"})).not.toBeInTheDocument();
   expect(transport).not.toHaveBeenCalled();
 });
+
+it.each(["configured", "attempted", "failed", "complete"])("keeps direct-install warnings hidden after agent request becomes %s", status => {
+  useDeviceInstallStore.setState({agentJobs:[{id:"request",extension_id:"source",environment:"remote",installer:"codex",agents:["codex"],status,outcome:"Request outcome"}]});
+  render(<DeviceInstallTargets group={group} />);
+  fireEvent.click(screen.getByRole("button",{name:/Laptop.*Not installed/}));
+  expect(screen.getByText("Request outcome")).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"Install on target"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox",{name:"Keep synchronized"})).not.toBeInTheDocument();
+  expect(transport).not.toHaveBeenCalled();
+});
