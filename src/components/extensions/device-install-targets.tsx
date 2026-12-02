@@ -59,7 +59,7 @@ export function DeviceInstallTargets({group, detailed = false}: {group: GroupedE
     })}
     {detailed && inventoryError && <span role="alert" className="block text-xs text-destructive">{inventoryError}</span>}
     {target && destination && <Modal ariaLabel={`Install on ${destination.name}`} onClose={() => setTarget("")} busy={busy}>
-      <div className="space-y-4 p-5">
+      <div className="min-h-0 space-y-4 overflow-y-auto p-5">
         <h2 className="text-lg font-semibold">{deployment?.accepted ? "Installed on" : "Install on"} {destination.machine} / {destination.name}</h2>
         <p className="text-sm">{group.name} · {group.kind}</p>
         {deployment ? <>
