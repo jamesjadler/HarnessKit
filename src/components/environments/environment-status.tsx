@@ -32,15 +32,16 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
         const e = envs.find((e) => e.id === id);
         const members = visible.filter((m) => m.environment === id);
         const states = members.map((m) => memberStatus(m, skill, decision));
-        const state = states.includes("error")
+        const paused = e?.paused || members.some(m => e?.providers.some(p => p.id === m.provider && (p.paused || p.disabled)));
+        const state = paused ? "paused" : states.includes("error")
           ? "error"
           : states.includes("attention")
             ? "attention"
             : states.every((s) => s === "off")
               ? "off"
               : "synced";
-        const label = `${e?.machine} / ${e?.name} · ${state === "off" ? "Sync off by choice" : state === "error" ? members.find((m) => m.error)?.error : state === "attention" ? decision?.status === "change" ? "Update queued" : decision?.status === "identity_decision" ? "Skill identity needs confirmation" : decision?.status === "removal_decision" ? "Removal needs confirmation" : "Sync conflict" : "Synced"}`;
-        if (decision?.status === "identity_decision") return <Link key={id} to={`/notifications?skill=${skill.id}`} onClick={event => event.stopPropagation()} aria-label={`${label} · Resolve identity`} title={`${label} · Click to supply source or ID`} className="inline-flex text-warning"><EnvironmentOsIcon os={e?.os} /></Link>;
+        const label = `${e?.machine} / ${e?.name} · ${state === "paused" ? "Sync paused" : state === "off" ? "Sync off by choice" : state === "error" ? members.find((m) => m.error)?.error : state === "attention" ? decision?.status === "change" ? "Update queued" : decision?.status === "identity_decision" ? "Skill identity needs confirmation" : decision?.status === "removal_decision" ? "Removal needs confirmation" : "Sync conflict" : "Synced"}`;
+        if (!paused && decision?.status === "identity_decision") return <Link key={id} to={`/notifications?skill=${skill.id}`} onClick={event => event.stopPropagation()} aria-label={`${label} · Resolve identity`} title={`${label} · Click to supply source or ID`} className="inline-flex text-warning"><EnvironmentOsIcon os={e?.os} /></Link>;
         return (
           <span
             key={id}
@@ -48,7 +49,7 @@ export function EnvironmentIcons({ group }: { group: GroupedExtension }) {
             role="img"
             aria-label={label}
             className={
-              state === "off"
+              state === "paused" ? "text-warning" : state === "off"
                 ? "opacity-40 text-muted-foreground"
                 : state === "error"
                   ? "text-destructive"
@@ -105,8 +106,10 @@ export function SyncStatus({ group }: { group: GroupedExtension }) {
         />
       );
   }
-  if (paused)
-    return <span className="text-xs text-warning">Ⅱ Sync paused</span>;
+  if (paused) {
+    const names = [...new Set(members.filter(m => data?.registry.environments.some(e => e.id === m.environment && (e.paused || e.providers.some(p => p.id === m.provider && (p.paused || p.disabled))))).map(m => data?.registry.environments.find(e => e.id === m.environment)?.name ?? m.environment))];
+    return <span className="text-xs text-warning">Ⅱ {names.join(", ")} sync paused</span>;
+  }
   if (d.status === "synced")
     return (
       <span className="inline-flex items-center gap-1 text-xs text-[var(--trust-safe)]">
