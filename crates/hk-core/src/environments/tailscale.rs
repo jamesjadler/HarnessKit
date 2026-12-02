@@ -40,8 +40,8 @@ pub(super) fn status() -> Result<Value, HkError> {
         // Supported by the macOS desktop binary; harmless for standalone clients.
         cmd.env("TAILSCALE_BE_CLI", "true");
         let out = super::transport::bounded_output(cmd.args(["status", "--json"]), Duration::from_secs(5))
-            .map_err(|_| HkError::Network("Tailscale could not be queried. Install its desktop app or CLI and ensure its service is running.".into()))?;
-        if !out.status.success() { return Err(HkError::Network("Tailscale status failed. Open Tailscale and check its connection.".into())); }
+            .map_err(|_| HkError::Network("Tailscale not detected or unavailable. Make sure to start Tailscale.".into()))?;
+        if !out.status.success() { return Err(HkError::Network("Make sure to start Tailscale and connect it to your network.".into())); }
         serde_json::from_slice(&out.stdout).map_err(|_| HkError::Network("Tailscale status output was not JSON. No usable desktop or CLI client responded.".into()))
     })
 }

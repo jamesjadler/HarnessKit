@@ -325,7 +325,7 @@ it("tests SSH directly while environment work is busy", async () => {
   fireEvent.change(screen.getByLabelText("SSH user"), { target: { value: "test-user" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: testPassword } });
   fireEvent.click(screen.getByRole("button", { name: "Test SSH" }));
-  expect(await screen.findByRole("status")).toHaveTextContent("SSH login and Python check passed");
+  expect(await screen.findByText("SSH login and Python check passed. Ready to add.")).toBeInTheDocument();
   expect(transport).toHaveBeenCalledWith("test_ssh_connection", { req: expect.objectContaining({ action: "connect_password", host: "mac.test" }) });
   expect(command).not.toHaveBeenCalled();
 });

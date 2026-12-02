@@ -38,3 +38,16 @@ it("requires confirmation before revocation and displays connection errors",asyn
   fireEvent.click(screen.getByRole("button",{name:"Remove pairing"}));
   await waitFor(() => expect(transport).toHaveBeenCalledWith("peer_command",{req:{action:"revoke",device:"remote"}}));
 });
+
+it("shows discovery status instead of an empty dropdown", async () => {
+  vi.mocked(transport).mockResolvedValue({...status,candidates:[]});
+  render(<DeviceConnections />);
+  expect(await screen.findByText(/No unpaired HarnessKit devices found/)).toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+});
+it("shows a readable structured error", async () => {
+  vi.mocked(transport).mockRejectedValue({kind:"Network",message:"Make sure to start Tailscale"});
+  render(<DeviceConnections />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Make sure to start Tailscale");
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+});

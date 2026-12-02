@@ -151,7 +151,6 @@ export function EnvironmentManager({
           Load environments
         </button>
       )}
-      <DeviceConnections />
       {machines.map((machine) => (
         <details key={machine} className="quiet-machine">
           <summary>
@@ -339,7 +338,14 @@ export function EnvironmentManager({
           </div>
         </details>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <section aria-label="Discover devices" className="space-y-4 rounded-xl border border-border bg-card p-4">
+        <div><h2 className="text-base font-semibold">Discover devices</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Connect running HarnessKit apps automatically over Tailscale, or find other environments.</p>
+        </div>
+        <DeviceConnections />
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Other connection options · SSH, WSL, containers and folders</summary>
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           disabled={busy}
           className={button}
@@ -355,7 +361,7 @@ export function EnvironmentManager({
               setCandidates(await transport("discover_environments"));
               setDiscovered(true);
             } catch (e) {
-              useEnvironmentStore.setState({ error: String(e) });
+              useEnvironmentStore.setState({ error: parseError(e).message });
             }
           }}
         >
@@ -451,6 +457,8 @@ export function EnvironmentManager({
           ))}
         </section>
       )}
+        </details>
+      </section>
       {adding && (
         <form
           className="space-y-3 rounded-xl border border-border border-t-4 border-t-primary p-4"
@@ -869,7 +877,7 @@ export function EnvironmentManager({
                       registry: JSON.parse(await file.text()),
                     });
                   } catch (error) {
-                    useEnvironmentStore.setState({ error: String(error) });
+                    useEnvironmentStore.setState({ error: parseError(error).message });
                   }
                 }}
               />

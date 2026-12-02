@@ -59,7 +59,7 @@ export function DeviceConnections() {
       <Link2 size={20} className="mt-0.5 text-primary" />
       <div className="flex-1">
         <h3 className="text-sm font-semibold">Connect HarnessKit devices</h3>
-        <p className="mt-1 text-xs text-muted-foreground">Open HarnessKit and Tailscale on both devices. Devices appear automatically. Generate a code on one, then enter it on the other to pair and synchronize.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Open HarnessKit on both devices to pair. Devices appear automatically over Tailscale. After pairing, close the windows and synchronization continues in the background.</p>
       </div>
       <span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldCheck size={14} /> Tailscale</span>
     </div>
@@ -87,12 +87,13 @@ export function DeviceConnections() {
         setCode("");
       }}>
         <h4 className="text-xs font-semibold">Enter a code from another device</h4>
-        <label className="block text-xs">Detected device
+        {candidates.length > 0 ? <label className="block text-xs">Detected device
           <select aria-label="Detected HarnessKit device" className="mt-1 w-full rounded-md border border-border bg-background px-2 py-2" value={target?.id ?? ""} onChange={e => setSelected(e.target.value)} disabled={!candidates.length || !!busy}>
-            {!candidates.length && <option value="">Looking for HarnessKit devices…</option>}
             {candidates.map(c => <option key={c.id} value={c.id}>{c.name} · {c.address}</option>)}
           </select>
-        </label>
+        </label> : <p role="status" className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+          {!status && !error ? <><Loader2 size={14} className="animate-spin" /> Checking Tailscale…</> : !status?.address ? "Device discovery is waiting for Tailscale." : "No unpaired HarnessKit devices found. Open HarnessKit on the other device; this list updates automatically."}
+        </p>}
         <div className="flex gap-2">
           <input aria-label="Device code" placeholder="XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} maxLength={14} value={code} onChange={e => setCode(e.target.value.toUpperCase())} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-2 font-mono text-sm" disabled={!!busy} />
           <button className={button} disabled={!!busy || !target || !status?.address || code.replace(/-/g, "").trim().length !== 12}>
@@ -124,9 +125,9 @@ export function DeviceConnections() {
     </details>}
     <details className="text-xs text-muted-foreground">
       <summary className="cursor-pointer">Setup and how pairing works</summary>
-      <ol className="mt-2 list-decimal space-y-1 pl-4"><li>Connect both devices to the same Tailscale network and keep HarnessKit open.</li><li>Allow TCP port 47831 between the devices in Tailscale access rules and their firewalls.</li><li>Generate a device code here. On the other device, select this device and enter the code.</li></ol>
+      <ol className="mt-2 list-decimal space-y-1 pl-4"><li>Connect both devices to the same Tailscale network. Open both HarnessKit windows for pairing; afterward, HarnessKit stays in the tray or menu bar when you close its window.</li><li>Allow TCP port 47831 between the devices in Tailscale access rules and their firewalls.</li><li>Generate a device code here. On the other device, select this device and enter the code.</li></ol>
       <p className="mt-2">Pairing grants access to configured agent and project files. Existing sync rules and conflict checks still apply. Add new project locations on the device that owns them. SSH connections are not forwarded.</p>
-      <p className="mt-2">Persistent device tokens use the OS credential vault (Windows-protected encryption in WSL). Only token hashes and credential references appear in settings. Traffic stays on Tailscale. No SSH login or Python is needed for native device connections.</p>
+      <p className="mt-2">Persistent device tokens use the OS credential vault (Windows-protected encryption in WSL). Only token hashes and credential references appear in settings. Traffic stays on Tailscale. No SSH login or Python is needed for native device connections. Quitting HarnessKit or shutting down a device stops its background connection until HarnessKit is started again.</p>
       <p className="mt-2">In WSL, use the Windows portable app for the host’s Tailscale connection, or install Tailscale inside WSL. If a device is offline, its inventory stays cached until it reconnects.</p>
     </details>
   </section>;
