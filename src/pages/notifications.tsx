@@ -38,7 +38,7 @@ function ReviewSkill({
   const [review, setReview] = useState(false),
     [left, setLeft] = useState(initialMembers[0]?.id ?? ""),
     [right, setRight] = useState(
-      initialMembers[1]?.id ?? initialMembers[0]?.id ?? "",
+      initialMembers.find(m => m.fingerprint !== initialMembers[0]?.fingerprint)?.id ?? initialMembers[1]?.id ?? initialMembers[0]?.id ?? "",
     ),
     [third, setThird] = useState(""),
     [file, setFile] = useState("SKILL.md"),
@@ -184,17 +184,31 @@ function ReviewSkill({
             unverified. Review paths and contents before linking them.
           </p>
           <label className="mt-3 block">Source URL or canonical skill ID
-            <input aria-label="Source URL or canonical skill ID" value={identitySource} onChange={e => setIdentitySource(e.target.value)} placeholder="https://github.com/owner/repository or publisher/skill" className="my-2 block w-full rounded border border-border bg-background p-2" disabled={busy} />
+            <input aria-label="Source URL or canonical skill ID" list={`sources-${skill.id}`} value={identitySource} onChange={e => setIdentitySource(e.target.value)} placeholder="https://github.com/owner/repository or publisher/skill" className="my-2 block w-full rounded border border-border bg-background p-2" disabled={busy} />
+            <datalist id={`sources-${skill.id}`}>{(data?.registry.recent_skill_sources ?? []).map(url => <option key={url} value={url} />)}</datalist>
           </label>
-          <p className="mb-2">Saving confirms these copies are the same skill and allows normal synchronization. Review the copies before confirming.</p>
+          <p className="mb-2">A repository or folder URL finds this skill automatically. Verified matches from remembered repositories also identify other skills. Saving confirms these copies are the same skill and allows normal synchronization. Review the copies before confirming.</p>
           <button className={button} disabled={busy || !identitySource.trim()} onClick={async () => {
             setIdentityError("");
             try { await command({action:"confirm_identity",skill:skill.id,source:identitySource.trim()}); }
-            catch { setIdentityError("Could not save the skill identity. Please try again."); }
+            catch (error) { setIdentityError(error instanceof Error ? error.message : String(error)); }
           }}>Save identity and confirm</button>
           {identityError && <p role="alert" className="mt-2 text-destructive">{identityError}</p>}
         </div>
       )}
+      {decision.status === "conflict" && <div className="rounded border border-warning/30 p-3 text-xs">
+        <p>Conflict compares the whole folder across all participating copies. The diff below compares only the selected file and copies.</p>
+        <ul className="mt-2 space-y-1">{availableMembers.filter(m => !m.excluded && m.id !== availableMembers[0]?.id).map(member => {
+          const base = snapshotFor(skill, availableMembers[0]);
+          const current = snapshotFor(skill, member);
+          if (!base || !current) return <li key={member.id}>{name(member)}: snapshot unavailable</li>;
+          const files = [...new Set([...Object.keys(base.files), ...Object.keys(current.files)])];
+          const changed = files.filter(file => JSON.stringify(base.files[file]) !== JSON.stringify(current.files[file]));
+          const modes = files.filter(file => base.modes?.[file] !== current.modes?.[file]);
+          const directories = JSON.stringify(base.directories ?? []) !== JSON.stringify(current.directories ?? []);
+          return <li key={member.id}>{name(member)} compared with {name(availableMembers[0])}: {changed.length ? `different files: ${changed.join(", ")}` : "file contents match"}{modes.length ? `; permissions differ: ${modes.join(", ")}` : ""}{directories ? "; folder structure differs" : ""}</li>;
+        })}</ul>
+      </div>}
       <div className="flex flex-wrap gap-2">
         {skill.members
           .filter((m) => !m.excluded)

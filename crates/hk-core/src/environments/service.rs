@@ -104,6 +104,9 @@ pub enum Request {
         expected: String,
         root: String,
     },
+    PreviewSkillUpdate { skill: String, source: Option<String> },
+    ApplySkillUpdate { skill: String, member: String, fingerprint: String },
+    DiscardSkillUpdate { skill: String },
     ConfirmIdentity {
         skill: String,
         source: Option<String>,
@@ -710,19 +713,10 @@ pub fn execute(
             number,
             variant,
         } => coordinator.revision_action(&skill, &member, number, variant.as_deref())?,
-        Request::ConfirmIdentity { skill, source } => coordinator.transaction(|r| {
-            let source = source.map(|s| s.trim().to_owned());
-            if source.as_ref().is_some_and(|s| s.is_empty() || s.len() > 2048 || s.chars().any(char::is_control)) {
-                return Err(HkError::Validation("Supply a nonempty source URL or canonical skill ID (up to 2048 characters)".into()));
-            }
-            r.skills
-                .iter_mut()
-                .find(|s| s.id == skill)
-                .ok_or_else(|| HkError::NotFound("Skill".into()))?
-                .identity_confirmed = true;
-            if let Some(source) = source { r.skill_identity_sources.insert(skill, source); }
-            Ok(())
-        })?,
+        Request::PreviewSkillUpdate { skill, source } => super::skill_sources::preview_update(&coordinator, &skill, source)?,
+        Request::ApplySkillUpdate { skill, member, fingerprint } => super::skill_sources::apply_update(&coordinator, &skill, &member, &fingerprint)?,
+        Request::DiscardSkillUpdate { skill } => coordinator.transaction(|r| { r.skill_update_previews.remove(&skill); Ok(()) })?,
+        Request::ConfirmIdentity { skill, source } => super::skill_sources::confirm(&coordinator, &skill, source)?,
         Request::Overview => {}
         Request::Refresh => {
             let environments = coordinator.overview()?.registry.environments;

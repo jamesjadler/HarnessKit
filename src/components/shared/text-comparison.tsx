@@ -414,7 +414,7 @@ export function TextComparison({
         role="status"
         className="rounded-lg border border-border bg-card p-4 text-sm text-[var(--trust-safe)]"
       >
-        Contents match across the selected copies. No diff needed.
+        This file’s text matches in the selected copies. Other files, copies, or permissions may still differ.
       </p>
     );
   }

@@ -1,3 +1,5 @@
+import { TrackedSkillUpdate } from "./tracked-skill-update";
+import { useEnvironmentStore } from "@/stores/environment-store";
 import { ArrowDownCircle, Loader2, Shield, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +26,10 @@ export function DetailHeader({
   const { t } = useTranslation("extensions");
   const navigate = useNavigate();
   const [updating, setUpdating] = useState(false);
+  const [reviewUpdate, setReviewUpdate] = useState(false);
+  const data = useEnvironmentStore(s => s.data);
+  const skill = data?.registry.skills.find(s => group.instances.some(i => i.sync_skill_id === s.id));
+  const tracked = skill && data?.registry.skill_identity_sources?.[skill.id];
 
   return (
     <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-5 py-4">
@@ -55,6 +61,7 @@ export function DetailHeader({
               (inst) =>
                 updateStatuses.get(inst.id)?.status === "update_available",
             );
+            if (tracked && skill) return <><button className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary" onClick={() => setReviewUpdate(true)}>{t("header.update")}</button>{reviewUpdate && <TrackedSkillUpdate key={skill.id} skill={skill} onClose={() => setReviewUpdate(false)} />}</>;
             if (!hasUpdate) return null;
             const handleUpdate = async () => {
               setUpdating(true);

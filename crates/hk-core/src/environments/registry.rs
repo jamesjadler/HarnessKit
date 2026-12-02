@@ -115,6 +115,12 @@ impl Default for Preferences {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Registry {
     #[serde(default)]
+    pub skill_update_previews: std::collections::BTreeMap<String, super::skill_sources::UpdatePreview>,
+    #[serde(default)]
+    pub recent_skill_sources: Vec<String>,
+    #[serde(default)]
+    pub skill_source_index: Vec<super::skill_sources::Candidate>,
+    #[serde(default)]
     pub skill_identity_sources: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub agent_installs: Vec<super::agent_installs::Job>,
@@ -636,6 +642,7 @@ impl Coordinator {
                     skill.identity_confirmed = true;
                 }
             }
+            super::skill_sources::apply_cached(r);
             let occupied: Vec<_> = r
                 .skills
                 .iter()
@@ -1412,7 +1419,7 @@ fn provider_origins(
     Ok(origins)
 }
 
-fn local_installation_path(
+pub(super) fn local_installation_path(
     provider: &Provider,
     name: &str,
     path: &str,

@@ -232,3 +232,5 @@ pub mod extension_installs;
 pub mod agent_installs;
 
 pub mod extension_presence;
+
+pub mod skill_sources;

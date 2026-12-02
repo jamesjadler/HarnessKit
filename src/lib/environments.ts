@@ -126,6 +126,8 @@ export interface EnvironmentOverview {
       status: string;
       error: string | null;
     }[];
+    skill_update_previews?: Record<string, {source: string; snapshot: FolderSnapshot; expected: Record<string, string>}>;
+    recent_skill_sources?: string[];
     skill_identity_sources?: Record<string, string>;
     version: number;
     generation: number;
